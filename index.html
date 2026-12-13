@@ -1,0 +1,3702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MID DAY MEALS — 3D Karnataka Self-Service Kitchen</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+      color: #111827;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* High-Key Top HUD */
+    #hud {
+      position: fixed;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 25;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: #ffffff;
+      border: 2.5px solid #f59e0b;
+      border-radius: 16px;
+      padding: 7px 14px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      color: #111827;
+    }
+
+    .hud-pill-col {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .hud-label {
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      color: #6b7280;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .hud-val {
+      font-size: 19px;
+      font-weight: 900;
+      color: #111827;
+    }
+
+    .hud-pill.cash-pill .hud-val {
+      color: #15803d;
+    }
+
+    .hud-pill.stack-pill {
+      border-color: #16a34a;
+      min-width: 220px;
+    }
+
+    .hud-subline {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1f2937;
+      margin-top: 2px;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      background: #ffffff;
+      border: 2.5px solid #f59e0b;
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-weight: 800;
+      font-size: 14px;
+      color: #111827;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      background: #fffbeb;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Crisp HTML World Badges */
+    #world-badges {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      overflow: hidden;
+    }
+
+    .w-badge {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: #ffffff;
+      border: 2px solid #f59e0b;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #111827;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .w-badge.serve-badge {
+      border-color: #16a34a;
+      color: #14532d;
+      background: #f0fdf4;
+    }
+
+    .w-badge.order-badge {
+      border-color: #f97316;
+      border-radius: 12px;
+      background: #fffbeb;
+    }
+
+    .w-badge.chat-badge {
+      border-color: #ea580c;
+      background: #fff7ed;
+      color: #7c2d12;
+    }
+
+    /* Bottom Menu Bar */
+    #bottom-menu-bar {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      border: 2.5px solid #f59e0b;
+      border-radius: 18px;
+      padding: 7px 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 24;
+      pointer-events: auto;
+      max-width: 96vw;
+      overflow-x: auto;
+    }
+
+    .menu-bar-title {
+      font-size: 11px;
+      font-weight: 900;
+      color: #111827;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .menu-chip {
+      background: #f3f4f6;
+      border: 1.5px solid #d1d5db;
+      border-radius: 10px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #374151;
+      white-space: nowrap;
+    }
+
+    .menu-chip.unlocked {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    /* Virtual Touch Joystick */
+    #joystick-zone {
+      position: fixed;
+      left: 24px;
+      bottom: 58px;
+      width: 124px;
+      height: 124px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.55);
+      border: 2px dashed rgba(146, 64, 14, 0.5);
+      display: none;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    #joystick-knob {
+      position: absolute;
+      width: 50px;
+      height: 50px;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, #fde047, #f59e0b 70%, #b45309);
+      border: 2px solid #fffbeb;
+      box-shadow: 0 4px 10px rgba(120, 53, 15, 0.3);
+    }
+
+    /* Floating Popups in Screen Space */
+    #floating-texts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 22;
+      overflow: hidden;
+    }
+
+    .float-pop {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-weight: 900;
+      font-size: 16px;
+      text-shadow: 0 2px 0 #ffffff, 0 0 8px rgba(255, 255, 255, 0.92);
+      animation: floatUp 1.05s ease-out forwards;
+      white-space: nowrap;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, -30%) scale(0.92); }
+      25% { opacity: 1; transform: translate(-50%, -65%) scale(1.08); }
+      100% { opacity: 0; transform: translate(-50%, -140%) scale(0.96); }
+    }
+
+    /* Start Screen Overlay */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(165deg, #ffffff 0%, #fef9c3 55%, #fef08a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 40;
+    }
+
+    .start-card {
+      background: #ffffff;
+      border: 3px solid #f59e0b;
+      border-radius: 26px;
+      padding: 26px 24px;
+      max-width: 530px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    .start-badge {
+      display: inline-block;
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .start-title {
+      font-size: 32px;
+      font-weight: 900;
+      color: #111827;
+      margin-bottom: 6px;
+    }
+
+    .start-sub {
+      font-size: 14px;
+      color: #374151;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .menu-item {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    #btn-play {
+      width: 100%;
+      padding: 15px 22px;
+      font-size: 19px;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #14532d, 0 12px 20px rgba(21, 128, 61, 0.3);
+      transition: transform 0.1s ease;
+    }
+
+    #btn-play:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #14532d;
+    }
+
+    /* Modals (Upgrades & Settings) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border: 3px solid #f59e0b;
+      border-radius: 22px;
+      padding: 20px;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.25);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: #111827;
+    }
+
+    .close-btn {
+      background: #fef3c7;
+      border: 1.5px solid #d97706;
+      color: #78350f;
+      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      font-weight: 900;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .upgrade-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fffbeb;
+      border: 1.5px solid #fde68a;
+      border-radius: 14px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+
+    .upgrade-info strong {
+      display: block;
+      font-size: 14px;
+      color: #111827;
+    }
+
+    .upgrade-info span {
+      font-size: 12px;
+      color: #6b7280;
+      font-weight: 600;
+    }
+
+    .buy-btn {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      padding: 8px 13px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .buy-btn:disabled {
+      background: #d1d5db;
+      color: #6b7280;
+      cursor: not-allowed;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 4px;
+      border-bottom: 1px solid #fde68a;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .toggle-btn {
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #d97706;
+      background: #16a34a;
+      color: #ffffff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .toggle-btn.off {
+      background: #e5e7eb;
+      color: #374151;
+      border-color: #9ca3af;
+    }
+
+    .reset-btn {
+      margin-top: 14px;
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px solid #dc2626;
+      background: #fef2f2;
+      color: #b91c1c;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* Landscape Prompt for Vertical/Portrait Mobile Screens */
+    #landscape-prompt {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, #ffffff 0%, #fef9c3 55%, #fef08a 100%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 80;
+      text-align: center;
+    }
+
+    @keyframes phoneTiltWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      35% { transform: rotate(-38deg) scale(1.05); }
+      70% { transform: rotate(-90deg) scale(1.08); }
+    }
+
+    .rotate-phone-icon {
+      display: inline-block;
+      font-size: 54px;
+      margin-bottom: 12px;
+      animation: phoneTiltWiggle 2.2s ease-in-out infinite;
+    }
+
+    .landscape-card {
+      background: #ffffff;
+      border: 3px solid #f59e0b;
+      border-radius: 24px;
+      padding: 24px 20px;
+      max-width: 370px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
+    }
+
+    .dismiss-landscape-btn {
+      margin-top: 14px;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 2px solid #d97706;
+      background: #fef3c7;
+      color: #78350f;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 820px) and (orientation: portrait) {
+      #landscape-prompt {
+        display: flex;
+      }
+    }
+    @media (max-height: 520px) and (orientation: landscape) {
+      #hud {
+        top: 6px;
+        left: 8px;
+        right: 8px;
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 4px 9px;
+        border-radius: 12px;
+      }
+      .hud-pill.stack-pill {
+        min-width: 150px;
+      }
+      .hud-val {
+        font-size: 14px;
+      }
+      .hud-subline {
+        display: none;
+      }
+      .hud-btn {
+        padding: 6px 10px;
+        font-size: 12px;
+        border-radius: 11px;
+      }
+      #bottom-menu-bar {
+        bottom: 5px;
+        padding: 4px 9px;
+        gap: 6px;
+      }
+      .menu-chip {
+        font-size: 10px;
+        padding: 3px 6px;
+      }
+      .w-badge {
+        font-size: 10px;
+        padding: 2px 7px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="floating-texts"></div>
+
+  <div id="world-badges"></div>
+
+  <!-- Top HUD -->
+  <div id="hud">
+    <div class="hud-group">
+      <div class="hud-pill cash-pill">
+        <span>🧾</span>
+        <div class="hud-pill-col">
+          <span class="hud-label">ACCOUNT BALANCE</span>
+          <span class="hud-val" id="hud-cash">₹200</span>
+        </div>
+      </div>
+
+      <div class="hud-pill">
+        <span>🍛</span>
+        <div class="hud-pill-col">
+          <span class="hud-label">MEALS SERVED</span>
+          <span class="hud-val" id="hud-served">0</span>
+        </div>
+      </div>
+
+      <div class="hud-pill stack-pill">
+        <span>🍽️</span>
+        <div class="hud-pill-col">
+          <span class="hud-label">HANDS STACK</span>
+          <span class="hud-val" id="hud-carry">0 / 5 <span style="font-size:13px;font-weight:700;color:#6b7280;" id="hud-carry-state">(Empty)</span></span>
+          <span class="hud-subline" id="hud-zone-line">Serve Zone: Step In • Counter: 0 • Line: 0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <button class="hud-btn" id="btn-upgrades">⬆️ Upgrades</button>
+      <button class="hud-btn" id="btn-settings">⚙️ Settings</button>
+    </div>
+  </div>
+
+  <!-- Bottom Menu Bar -->
+  <div id="bottom-menu-bar">
+    <div class="menu-bar-title">MENU<br>PRICES:</div>
+    <div class="menu-chip" id="chip-annasambar">🔒 Anna Sambar • ₹20 (₹150)</div>
+    <div class="menu-chip" id="chip-bisibelebath">🔒 Bisi Bele Bath • ₹50 (₹350)</div>
+    <div class="menu-chip" id="chip-palav">🔒 Palav • ₹100 (₹600)</div>
+    <div class="menu-chip" id="chip-khichdi">🔒 Khichdi • ₹150 (₹900)</div>
+  </div>
+
+  <!-- Mobile Joystick -->
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="start-screen">
+    <div class="start-card">
+      <div class="start-badge">BRIGHT DAYTIME KARNATAKA SELF-SERVICE</div>
+      <h1 class="start-title">MID DAY MEALS</h1>
+      <p class="start-sub">
+        Start with <strong>₹200</strong>! Step onto the <strong>₹150</strong> pad to unlock the <strong>Anna Sambar Machine</strong>,
+        buy <strong>₹25 Dining Tables</strong>, carry up to <strong>5 plates</strong> to the self-service counter,
+        and stand in the green <strong>Serve Zone</strong> so queued customers pick up plates one by one for <strong>₹20/plate</strong>!
+      </p>
+      <div class="menu-grid">
+        <div class="menu-item">🍲 Anna Sambar — ₹20/plate (₹150 Machine)</div>
+        <div class="menu-item">🍛 Bisi Bele Bath — ₹50/plate (₹350 Machine)</div>
+        <div class="menu-item">🍚 Palav — ₹100/plate (₹600 Machine)</div>
+        <div class="menu-item">🥣 Khichdi — ₹150/plate (₹900 Machine)</div>
+      </div>
+      <button id="btn-play">▶ PLAY KITCHEN</button>
+    </div>
+  </div>
+
+  <!-- Upgrades Modal -->
+  <div class="modal-backdrop" id="upgrades-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">⬆️ Kitchen Upgrades</div>
+        <button class="close-btn" id="close-upgrades">✕</button>
+      </div>
+      <div id="upgrades-list"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">⚙️ Settings</div>
+        <button class="close-btn" id="close-settings">✕</button>
+      </div>
+      <div class="setting-row">
+        <span>🎶 Carnatic Background Melody</span>
+        <button class="toggle-btn" id="toggle-bgm">ON</button>
+      </div>
+      <div class="setting-row">
+        <span>🔊 Kitchen Sound Effects</span>
+        <button class="toggle-btn" id="toggle-sfx">ON</button>
+      </div>
+      <button class="reset-btn" id="btn-restart">🔄 Restart Game from Beginning (₹200)</button>
+    </div>
+  </div>
+
+  <!-- Rotate to Landscape Prompt for Mobile -->
+  <div id="landscape-prompt">
+    <div class="landscape-card">
+      <div class="rotate-phone-icon">📱</div>
+      <h2 style="color:#111827; font-size:21px; margin-bottom:8px;">Rotate to Landscape Mode</h2>
+      <p style="color:#4b5563; font-size:14px; line-height:1.45;">
+        Turn your phone sideways like <strong>BGMI, Free Fire, or COD Mobile</strong> for a wide view of both kitchens, counters, queues, and tables!
+      </p>
+      <button class="dismiss-landscape-btn" id="btn-dismiss-landscape">Play Vertically Anyway</button>
+    </div>
+  </div>
+
+  <!-- Three.js from reliable CDN -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    // =========================================================================
+    // 1. AUDIO SYNTHESIZER (Carnatic Mohanam Raga Melody + Sound Effects)
+    // =========================================================================
+    const sfx = {
+      ctx: null,
+      bgmEnabled: true,
+      sfxEnabled: true,
+      bgmTimer: null,
+      noteStep: 0,
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+
+      playTone(freq, duration, type = 'triangle', volume = 0.08, delay = 0) {
+        if (!this.sfxEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      },
+
+      pickup() {
+        this.playTone(523.25, 0.09, 'triangle', 0.09, 0);
+        this.playTone(659.25, 0.11, 'triangle', 0.09, 0.05);
+      },
+
+      stack() {
+        this.playTone(587.33, 0.08, 'sine', 0.09, 0);
+        this.playTone(783.99, 0.12, 'sine', 0.09, 0.05);
+      },
+
+      coin() {
+        this.playTone(987.77, 0.08, 'sine', 0.1, 0);
+        this.playTone(1318.51, 0.16, 'sine', 0.1, 0.06);
+      },
+
+      unlock() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => {
+          this.playTone(n, 0.16, 'triangle', 0.11, i * 0.08);
+        });
+      },
+
+      startBgm() {
+        if (!this.bgmEnabled) return;
+        this.init();
+        if (!this.ctx || this.bgmTimer) return;
+
+        // Mohanam Raga (C, D, E, G, A, C5) cheerful morning melody
+        const mohanamPhrase = [
+          261.63, 293.66, 329.63, 392.00,
+          440.00, 392.00, 523.25, 440.00,
+          392.00, 329.63, 392.00, 440.00,
+          392.00, 329.63, 293.66, 261.63
+        ];
+
+        this.bgmTimer = setInterval(() => {
+          if (!this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
+          const freq = mohanamPhrase[this.noteStep % mohanamPhrase.length];
+          const now = this.ctx.currentTime;
+
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.032, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.38);
+
+          if (this.noteStep % 8 === 0) {
+            const drone = this.ctx.createOscillator();
+            const dGain = this.ctx.createGain();
+            drone.type = 'triangle';
+            drone.frequency.setValueAtTime(130.81, now);
+            dGain.gain.setValueAtTime(0.018, now);
+            dGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+            drone.connect(dGain);
+            dGain.connect(this.ctx.destination);
+            drone.start(now);
+            drone.stop(now + 1.15);
+          }
+
+          this.noteStep++;
+        }, 320);
+      },
+
+      stopBgm() {
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2. MENU, PROGRESSION & GAME STATE
+    // =========================================================================
+    const DISH_ORDER = ['annasambar', 'bisibelebath', 'palav', 'khichdi'];
+
+    const DISHES = {
+      annasambar: {
+        id: 'annasambar',
+        name: 'Anna Sambar',
+        short: 'Sambar',
+        emoji: '🍲',
+        price: 20,
+        unlockCost: 150,
+        cookTime: 1.5,
+        foodColor: 0xf59e0b,
+        garnishColor: 0xfef3c7,
+        machinePos: new THREE.Vector3(-8.5, 0, -5.5),
+        pickupPos: new THREE.Vector3(-8.5, 0, -3.5)
+      },
+      bisibelebath: {
+        id: 'bisibelebath',
+        name: 'Bisi Bele Bath',
+        short: 'BBB',
+        emoji: '🍛',
+        price: 50,
+        unlockCost: 350,
+        cookTime: 1.8,
+        foodColor: 0xc2410c,
+        garnishColor: 0xfde047,
+        machinePos: new THREE.Vector3(-4.5, 0, -5.5),
+        pickupPos: new THREE.Vector3(-4.5, 0, -3.5)
+      },
+      palav: {
+        id: 'palav',
+        name: 'Palav',
+        short: 'Palav',
+        emoji: '🍚',
+        price: 100,
+        unlockCost: 600,
+        cookTime: 2.0,
+        foodColor: 0x84cc16,
+        garnishColor: 0xf97316,
+        machinePos: new THREE.Vector3(-0.5, 0, -5.5),
+        pickupPos: new THREE.Vector3(-0.5, 0, -3.5)
+      },
+      khichdi: {
+        id: 'khichdi',
+        name: 'Khichdi',
+        short: 'Khichdi',
+        emoji: '🥣',
+        price: 150,
+        unlockCost: 900,
+        cookTime: 2.2,
+        foodColor: 0xeab308,
+        garnishColor: 0x22c55e,
+        machinePos: new THREE.Vector3(3.5, 0, -5.5),
+        pickupPos: new THREE.Vector3(3.5, 0, -3.5)
+      }
+    };
+
+    const TABLE_SPECS = [
+      { id: 't1', cost: 25, pos: new THREE.Vector3(6.5, 0, -1.5) },
+      { id: 't2', cost: 25, pos: new THREE.Vector3(10.5, 0, -1.5) },
+      { id: 't3', cost: 50, pos: new THREE.Vector3(6.5, 0, 3.5) },
+      { id: 't4', cost: 75, pos: new THREE.Vector3(10.5, 0, 3.5) }
+    ];
+
+    const state = {
+      started: false,
+      cash: 200,
+      mealsServed: 0,
+      playerSpeed: 9.0,
+      carryCapacity: 5,
+      cookSpeedMult: 1.0,
+      helperCount: 0,
+      upgrades: {
+        speed: { level: 1, max: 6, baseCost: 80, step: 70 },
+        capacity: { level: 1, max: 6, baseCost: 100, step: 90 },
+        cookSpeed: { level: 1, max: 5, baseCost: 90, step: 85 },
+        helper: { level: 0, max: 3, baseCost: 160, step: 140 }
+      }
+    };
+
+    // =========================================================================
+    // 3. BRIGHT DAYTIME THREE.JS SCENE & LIGHTING
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.48;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xffffff);
+    scene.fog = new THREE.Fog(0xffffff, 45, 95);
+
+    const camera = new THREE.PerspectiveCamera(
+      46,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      120
+    );
+    const cameraOffset = new THREE.Vector3(0, 14.5, 13.5);
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.85);
+    hemiLight.position.set(0, 25, 0);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xffffff, 1.85);
+    sunLight.position.set(12, 22, 14);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 55;
+    const d = 18;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    scene.add(sunLight);
+
+    // =========================================================================
+    // 4. BRIGHT KARNATAKA CANTEEN FLOOR, WALLS & SIGNAGE
+    // =========================================================================
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    const floorMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(92, 0.6, 26),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 })
+    );
+    floorMesh.position.set(26, -0.3, 0);
+    floorMesh.receiveShadow = true;
+    worldGroup.add(floorMesh);
+
+    const kitchenFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(22, 7.5),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 })
+    );
+    kitchenFloor.rotation.x = -Math.PI / 2;
+    kitchenFloor.position.set(-2.5, 0.01, -4.5);
+    kitchenFloor.receiveShadow = true;
+    worldGroup.add(kitchenFloor);
+
+    const diningFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(11, 11),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 })
+    );
+    diningFloor.rotation.x = -Math.PI / 2;
+    diningFloor.position.set(8.5, 0.01, 1.0);
+    diningFloor.receiveShadow = true;
+    worldGroup.add(diningFloor);
+
+    const backWall = new THREE.Mesh(
+      new THREE.BoxGeometry(92, 4.2, 0.6),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })
+    );
+    backWall.position.set(26, 2.1, -8.5);
+    backWall.receiveShadow = true;
+    worldGroup.add(backWall);
+
+    const leftWall = new THREE.Mesh(
+      new THREE.BoxGeometry(0.6, 4.2, 26),
+      new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.45 })
+    );
+    leftWall.position.set(-17.7, 2.1, 0);
+    worldGroup.add(leftWall);
+
+    const rightWall = new THREE.Mesh(
+      new THREE.BoxGeometry(0.6, 4.2, 26),
+      new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.45 })
+    );
+    rightWall.position.set(71.7, 2.1, 0);
+    worldGroup.add(rightWall);
+
+    function createLabelSprite(text, bgColor = '#fffdf7', borderColor = '#d97706', textColor = '#78350f', scaleX = 3.2, scaleY = 0.85) {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 180;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = bgColor;
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.roundRect(12, 12, c.width - 24, c.height - 24, 34);
+      ctx.fill();
+      ctx.stroke();
+
+      let fontSize = 54;
+      const maxTextWidth = c.width - 76;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      while (fontSize > 22) {
+        ctx.font = `bold ${fontSize}px sans-serif`;
+        if (ctx.measureText(text).width <= maxTextWidth) break;
+        fontSize -= 2;
+      }
+
+      ctx.fillStyle = textColor;
+      ctx.fillText(text, c.width / 2, c.height / 2 + 3);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(scaleX, scaleY, 1);
+      return sprite;
+    }
+
+    const headerBanner = createLabelSprite('🍛 MID DAY MEALS — KARNATAKA SELF-SERVICE 🍛', '#fef3c7', '#d97706', '#78350f', 12.6, 2.2);
+    headerBanner.visible = false;
+    worldGroup.add(headerBanner);
+
+    // =========================================================================
+    // 5. PLATE MESH BUILDER & CHARACTER MESH BUILDER
+    // =========================================================================
+    function createPlateMesh(dishId) {
+      const dish = DISHES[dishId] || CHAT_DISHES[dishId] || DISHES.annasambar;
+      const group = new THREE.Group();
+
+      const plate = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.46, 0.36, 0.08, 20),
+        new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.45 })
+      );
+      plate.castShadow = true;
+      group.add(plate);
+
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.45, 0.035, 10, 24),
+        new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.5, roughness: 0.3 })
+      );
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.04;
+      group.add(rim);
+
+      const mound = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: dish.foodColor, roughness: 0.65 })
+      );
+      mound.position.y = 0.04;
+      mound.scale.set(1, 0.68, 1);
+      group.add(mound);
+
+      const garnish = new THREE.Mesh(
+        new THREE.SphereGeometry(0.08, 10, 10),
+        new THREE.MeshStandardMaterial({ color: dish.garnishColor, roughness: 0.5 })
+      );
+      garnish.position.set(0.08, 0.22, 0.05);
+      group.add(garnish);
+
+      return group;
+    }
+
+    function createCharacterMesh({ shirtColor = 0xf97316, pantsColor = 0x1d4ed8, skinColor = 0xd99b66, hasChefHat = false, scale = 1 }) {
+      const root = new THREE.Group();
+      root.scale.setScalar(scale);
+
+      const bodyGroup = new THREE.Group();
+      root.add(bodyGroup);
+
+      const torso = new THREE.Mesh(
+        new THREE.BoxGeometry(0.82, 1.05, 0.48),
+        new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.6 })
+      );
+      torso.position.y = 1.35;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.4, 22, 22),
+        new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.55 })
+      );
+      head.position.y = 2.28;
+      head.castShadow = true;
+      bodyGroup.add(head);
+
+      // Front face features on +Z so player and customers have clear, friendly faces
+      const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+      const browMat = new THREE.MeshBasicMaterial({ color: 0x1f2937 });
+      const smileMat = new THREE.MeshBasicMaterial({ color: 0x991b1b });
+      const cheekMat = new THREE.MeshBasicMaterial({ color: 0xfb7185 });
+
+      [-0.14, 0.14].forEach((ex) => {
+        const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), eyeWhiteMat);
+        eyeWhite.position.set(ex, 2.33, 0.36);
+        eyeWhite.scale.set(1, 1.15, 0.55);
+        bodyGroup.add(eyeWhite);
+
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), pupilMat);
+        pupil.position.set(ex, 2.33, 0.39);
+        pupil.scale.set(1, 1.1, 0.5);
+        bodyGroup.add(pupil);
+
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.028, 0.04), browMat);
+        brow.position.set(ex, 2.44, 0.36);
+        bodyGroup.add(brow);
+
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), cheekMat);
+        cheek.position.set(ex * 1.45, 2.23, 0.32);
+        cheek.scale.set(1.1, 0.7, 0.4);
+        bodyGroup.add(cheek);
+      });
+
+      const smile = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.035, 0.04), smileMat);
+      smile.position.set(0, 2.15, 0.37);
+      bodyGroup.add(smile);
+
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.42, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.75 })
+      );
+      hair.position.set(0, 2.34, -0.03);
+      bodyGroup.add(hair);
+
+      if (hasChefHat) {
+        const hat = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.34, 0.3, 0.36, 16),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })
+        );
+        hat.position.y = 2.75;
+        bodyGroup.add(hat);
+      }
+
+      const armMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.65 });
+      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.72), armMat);
+      leftArm.position.set(-0.52, 1.52, 0.32);
+      bodyGroup.add(leftArm);
+
+      const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.72), armMat);
+      rightArm.position.set(0.52, 1.52, 0.32);
+      bodyGroup.add(rightArm);
+
+      const legMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.7 });
+      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.82, 0.32), legMat);
+      leftLeg.position.set(-0.22, 0.41, 0);
+      leftLeg.castShadow = true;
+      root.add(leftLeg);
+
+      const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.82, 0.32), legMat);
+      rightLeg.position.set(0.22, 0.41, 0);
+      rightLeg.castShadow = true;
+      root.add(rightLeg);
+
+      const stackAnchor = new THREE.Group();
+      stackAnchor.position.set(0, 1.58, 0.65);
+      bodyGroup.add(stackAnchor);
+
+      return { root, bodyGroup, leftLeg, rightLeg, stackAnchor, carried: [] };
+    }
+
+    function syncStackVisuals(charObj, dishIds) {
+      while (charObj.stackAnchor.children.length > 0) {
+        charObj.stackAnchor.remove(charObj.stackAnchor.children[0]);
+      }
+      dishIds.forEach((dishId, idx) => {
+        const p = createPlateMesh(dishId);
+        p.position.set(0, idx * 0.16, 0);
+        charObj.stackAnchor.add(p);
+      });
+    }
+
+    // =========================================================================
+    // 6. FOOD MACHINES & VISIBLE UNLOCK PADS (₹150, ₹350, ₹600, ₹900)
+    // =========================================================================
+    const machines = {};
+
+    DISH_ORDER.forEach((dishId) => {
+      const dish = DISHES[dishId];
+      const group = new THREE.Group();
+      group.position.copy(dish.machinePos);
+      worldGroup.add(group);
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.1, 1.5, 1.7),
+        new THREE.MeshStandardMaterial({
+          color: dishId === 'annasambar' ? 0xf59e0b : 0x9ca3af,
+          metalness: 0.25,
+          roughness: 0.5
+        })
+      );
+      body.position.y = 0.75;
+      body.castShadow = true;
+      group.add(body);
+
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.58, 0.52, 0.55, 20),
+        new THREE.MeshStandardMaterial({ color: dish.foodColor, roughness: 0.4 })
+      );
+      pot.position.y = 1.75;
+      group.add(pot);
+
+      const padMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.15, 1.15, 0.08, 28),
+        new THREE.MeshStandardMaterial({
+          color: 0xfef08a,
+          emissive: 0xd97706,
+          emissiveIntensity: 0.25,
+          roughness: 0.4
+        })
+      );
+      padMesh.position.set(0, 0.04, 2.0);
+      group.add(padMesh);
+
+      const labelSprite = createLabelSprite(
+        `${dish.emoji} ${dish.short} • ₹${dish.unlockCost}`,
+        '#fffbeb',
+        '#d97706',
+        '#78350f',
+        3.1,
+        0.78
+      );
+      labelSprite.position.set(0, 2.75, 0);
+      labelSprite.visible = false; group.add(labelSprite);
+
+      const padSprite = createLabelSprite(
+        `UNLOCK ₹${dish.unlockCost}`,
+        '#fef08a',
+        '#ca8a04',
+        '#713f12',
+        2.5,
+        0.65
+      );
+      padSprite.position.set(0, 0.75, 2.0);
+      padSprite.visible = false; group.add(padSprite);
+
+      const platesGroup = new THREE.Group();
+      platesGroup.position.set(0, 1.55, 0.2);
+      group.add(platesGroup);
+
+      machines[dishId] = {
+        id: dishId,
+        unlocked: false,
+        cookTimer: 0,
+        preparedPlates: [],
+        group,
+        body,
+        padMesh,
+        labelSprite,
+        padSprite,
+        platesGroup
+      };
+    });
+
+    function refreshMachineVisuals(dishId) {
+      const dish = DISHES[dishId];
+      const m = machines[dishId];
+      if (m.unlocked) {
+        m.body.material.color.setHex(0xea580c);
+        m.padMesh.material.color.setHex(0x86efac);
+        m.padMesh.material.emissive.setHex(0x16a34a);
+        m.padMesh.material.emissiveIntensity = 0.2;
+        m.labelSprite.material.map = createLabelSprite(
+          `${dish.emoji} ${dish.name} (₹${dish.price})`,
+          '#dcfce7',
+          '#16a34a',
+          '#14532d',
+          3.2,
+          0.78
+        ).material.map;
+        m.padSprite.visible = false;
+      } else {
+        m.body.material.color.setHex(0x9ca3af);
+        m.padMesh.material.color.setHex(0xfde047);
+        m.padMesh.material.emissive.setHex(0xd97706);
+        m.padMesh.material.emissiveIntensity = 0.3;
+        m.labelSprite.material.map = createLabelSprite(
+          `🔒 ${dish.emoji} ${dish.short} • ₹${dish.unlockCost}`,
+          '#fffbeb',
+          '#d97706',
+          '#78350f',
+          3.1,
+          0.78
+        ).material.map;
+        m.padSprite.material.map = createLabelSprite(
+          `₹${dish.unlockCost} PAD`,
+          '#fef08a',
+          '#ca8a04',
+          '#713f12',
+          2.4,
+          0.62
+        ).material.map;
+        m.padSprite.visible = false;
+      }
+
+      while (m.platesGroup.children.length > 0) {
+        m.platesGroup.remove(m.platesGroup.children[0]);
+      }
+      m.preparedPlates.forEach((id, i) => {
+        const p = createPlateMesh(id);
+        p.position.set((i % 3 - 1) * 0.55, Math.floor(i / 3) * 0.16, 0);
+        m.platesGroup.add(p);
+      });
+    }
+
+    // =========================================================================
+    // 7. SELF-SERVICE COUNTER & GLOWING GREEN SERVE ZONE
+    // =========================================================================
+    const counterPos = new THREE.Vector3(-2.5, 0, 1.65);
+    const putZonePos = new THREE.Vector3(-4.4, 0, -0.1);
+    const putZoneRadius = 1.35;
+    const serveZonePos = new THREE.Vector3(-0.6, 0, -0.1);
+    const serveZoneRadius = 1.35;
+    const dustbinPos = new THREE.Vector3(13.0, 0, -3.8);
+    const dustbinRadius = 1.25;
+
+    const counterGroup = new THREE.Group();
+    counterGroup.position.copy(counterPos);
+    worldGroup.add(counterGroup);
+
+    const counterTable = new THREE.Mesh(
+      new THREE.BoxGeometry(7.6, 0.85, 1.4),
+      new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.55 })
+    );
+    counterTable.position.y = 0.425;
+    counterTable.castShadow = true;
+    counterTable.receiveShadow = true;
+    counterGroup.add(counterTable);
+
+    const counterTop = new THREE.Mesh(
+      new THREE.BoxGeometry(7.8, 0.12, 1.68),
+      new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.4 })
+    );
+    counterTop.position.y = 0.88;
+    counterGroup.add(counterTop);
+
+    const counterPlatesGroup = new THREE.Group();
+    counterPlatesGroup.position.y = 0.96;
+    counterGroup.add(counterPlatesGroup);
+
+    const counterSign = createLabelSprite('🍽️ SELF-SERVICE COUNTER (₹20 / PLATE)', '#fffbeb', '#d97706', '#78350f', 6.2, 0.92);
+    counterSign.visible = false;
+    counterGroup.add(counterSign);
+
+    const serveZoneRing = new THREE.Mesh(
+      new THREE.RingGeometry(serveZoneRadius - 0.22, serveZoneRadius, 36),
+      new THREE.MeshBasicMaterial({
+        color: 0x16a34a,
+        side: THREE.DoubleSide
+      })
+    );
+    serveZoneRing.rotation.x = -Math.PI / 2;
+    serveZoneRing.position.set(serveZonePos.x, 0.04, serveZonePos.z);
+    worldGroup.add(serveZoneRing);
+
+    const serveZoneDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(serveZoneRadius - 0.22, 36),
+      new THREE.MeshBasicMaterial({
+        color: 0x4ade80,
+        transparent: true,
+        opacity: 0.24
+      })
+    );
+    serveZoneDisc.rotation.x = -Math.PI / 2;
+    serveZoneDisc.position.set(serveZonePos.x, 0.03, serveZonePos.z);
+    worldGroup.add(serveZoneDisc);
+
+    const serveZoneLabel = createLabelSprite('🟢 STAND HERE TO SERVE', '#dcfce7', '#16a34a', '#14532d', 3.4, 0.72);
+    serveZoneLabel.visible = false;
+    worldGroup.add(serveZoneLabel);
+
+    const putZoneRing = new THREE.Mesh(
+      new THREE.RingGeometry(putZoneRadius - 0.16, putZoneRadius, 36),
+      new THREE.MeshBasicMaterial({
+        color: 0xd97706,
+        side: THREE.DoubleSide
+      })
+    );
+    putZoneRing.rotation.x = -Math.PI / 2;
+    putZoneRing.position.set(putZonePos.x, 0.04, putZonePos.z);
+    worldGroup.add(putZoneRing);
+
+    const putZoneDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(putZoneRadius - 0.16, 36),
+      new THREE.MeshBasicMaterial({
+        color: 0xfbbf24,
+        transparent: true,
+        opacity: 0.28
+      })
+    );
+    putZoneDisc.rotation.x = -Math.PI / 2;
+    putZoneDisc.position.set(putZonePos.x, 0.03, putZonePos.z);
+    worldGroup.add(putZoneDisc);
+
+    function createDustbinMesh(pos) {
+      const binGroup = new THREE.Group();
+      binGroup.position.copy(pos);
+
+      const can = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.46, 0.36, 0.95, 20),
+        new THREE.MeshStandardMaterial({ color: 0x374151, metalness: 0.35, roughness: 0.45 })
+      );
+      can.position.y = 0.48;
+      can.castShadow = true;
+      binGroup.add(can);
+
+      const lidRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.46, 0.055, 10, 24),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 })
+      );
+      lidRim.rotation.x = Math.PI / 2;
+      lidRim.position.y = 0.96;
+      binGroup.add(lidRim);
+
+      const innerHole = new THREE.Mesh(
+        new THREE.CircleGeometry(0.42, 20),
+        new THREE.MeshBasicMaterial({ color: 0x111827 })
+      );
+      innerHole.rotation.x = -Math.PI / 2;
+      innerHole.position.y = 0.95;
+      binGroup.add(innerHole);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(dustbinRadius - 0.14, dustbinRadius, 32),
+        new THREE.MeshBasicMaterial({ color: 0xdc2626, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.04;
+      binGroup.add(ring);
+
+      const disc = new THREE.Mesh(
+        new THREE.CircleGeometry(dustbinRadius - 0.14, 32),
+        new THREE.MeshBasicMaterial({ color: 0xfca5a5, transparent: true, opacity: 0.25 })
+      );
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.y = 0.03;
+      binGroup.add(disc);
+
+      return { binGroup, disc };
+    }
+
+    const mainDustbin = createDustbinMesh(dustbinPos);
+    worldGroup.add(mainDustbin.binGroup);
+
+    const counterPlates = [];
+
+    function rebuildCounterPlates() {
+      while (counterPlatesGroup.children.length > 0) {
+        counterPlatesGroup.remove(counterPlatesGroup.children[0]);
+      }
+      counterPlates.forEach((dishId, idx) => {
+        const col = idx % 8;
+        const stackHeight = Math.floor(idx / 8);
+        const plate = createPlateMesh(dishId);
+        plate.position.set((col - 3.5) * 0.85, stackHeight * 0.16, 0);
+        counterPlatesGroup.add(plate);
+      });
+    }
+
+    // =========================================================================
+    // 8. UNLOCKABLE DINING TABLES (₹25 EACH STARTER TABLES)
+    // =========================================================================
+    const tables = TABLE_SPECS.map((spec) => {
+      const group = new THREE.Group();
+      group.position.copy(spec.pos);
+      worldGroup.add(group);
+
+      const pad = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.35, 1.35, 0.08, 24),
+        new THREE.MeshStandardMaterial({
+          color: 0xfef08a,
+          emissive: 0xd97706,
+          emissiveIntensity: 0.25
+        })
+      );
+      pad.position.y = 0.04;
+      group.add(pad);
+
+      const priceSprite = createLabelSprite(`🪑 TABLE ₹${spec.cost}`, '#fef9c3', '#ca8a04', '#713f12', 2.5, 0.66);
+      priceSprite.position.y = 0.9;
+      priceSprite.visible = false; group.add(priceSprite);
+
+      const furniture = new THREE.Group();
+      furniture.visible = false;
+      group.add(furniture);
+
+      const top = new THREE.Mesh(
+        new THREE.BoxGeometry(2.1, 0.16, 1.5),
+        new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.55 })
+      );
+      top.position.y = 0.95;
+      top.castShadow = true;
+      furniture.add(top);
+
+      const leg = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.22, 0.9, 12),
+        new THREE.MeshStandardMaterial({ color: 0x451a03 })
+      );
+      leg.position.y = 0.45;
+      furniture.add(leg);
+
+      const seatSpot = new THREE.Vector3(spec.pos.x, 0, spec.pos.z + 1.35);
+
+      return {
+        ...spec,
+        unlocked: false,
+        occupiedBy: null,
+        group,
+        pad,
+        priceSprite,
+        furniture,
+        seatSpot
+      };
+    });
+
+    function refreshTableVisuals(t) {
+      if (t.unlocked) {
+        t.pad.visible = false;
+        t.priceSprite.visible = false;
+        t.furniture.visible = true;
+      } else {
+        t.pad.visible = true;
+        t.priceSprite.visible = true;
+        t.furniture.visible = false;
+      }
+    }
+
+    // =========================================================================
+    // 9. PLAYER, HELPERS & CUSTOMERS (ONE-BY-ONE PICKUP + ₹20/PLATE PAYOUT)
+    // =========================================================================
+    const player = createCharacterMesh({
+      shirtColor: 0xea580c,
+      pantsColor: 0x1e3a8a,
+      hasChefHat: true,
+      scale: 1.05
+    });
+    player.pos = new THREE.Vector3(-2.5, 0, 2.2);
+    player.root.position.copy(player.pos);
+    player.walkPhase = 0;
+    scene.add(player.root);
+
+    const helpers = [];
+    const guests = [];
+    let spawnTimer = 0;
+    let pickupCadenceTimer = 0;
+    let padPurchaseCooldown = 0;
+
+    function spawnFloatingText(worldPos, text, color = '#15803d') {
+      const el = document.createElement('div');
+      el.className = 'float-pop';
+      el.style.color = color;
+      el.textContent = text;
+
+      const projected = worldPos.clone().project(camera);
+      const x = (projected.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+
+      document.getElementById('floating-texts').appendChild(el);
+      setTimeout(() => el.remove(), 1100);
+    }
+
+    function addCash(amount, worldPos = null, labelPrefix = '') {
+      state.cash += amount;
+      spawnFloatingText(
+        worldPos || player.pos.clone().add(new THREE.Vector3(0, 2.6, 0)),
+        `${labelPrefix}+₹${amount}`,
+        '#15803d'
+      );
+      updateHud();
+    }
+
+    function getUnlockedDishes() {
+      return DISH_ORDER.filter((id) => machines[id].unlocked);
+    }
+
+    function createGuestOrderBubble(dishId, count) {
+      const dish = DISHES[dishId];
+      return createLabelSprite(`${dish.emoji} ${dish.short} x${count}`, '#ffffff', '#0284c7', '#0c4a6e', 2.4, 0.68);
+    }
+
+    function spawnGuest() {
+      const unlocked = getUnlockedDishes();
+      if (unlocked.length === 0) return;
+      if (guests.length >= 8) return;
+
+      const dishId = unlocked[Math.floor(Math.random() * unlocked.length)];
+      const wantCount = Math.min(3, 1 + Math.floor(Math.random() * 2));
+
+      const colors = [0x0284c7, 0x9333ea, 0xdb2777, 0x0d9488, 0x4f46e5];
+      const char = createCharacterMesh({
+        shirtColor: colors[Math.floor(Math.random() * colors.length)],
+        pantsColor: 0x334155,
+        hasChefHat: false,
+        scale: 0.98
+      });
+
+      const entryPos = new THREE.Vector3(-12.5, 0, 7.5);
+      char.root.position.copy(entryPos);
+      scene.add(char.root);
+
+      const bubble = createGuestOrderBubble(dishId, wantCount);
+      bubble.visible = false;
+      bubble.position.set(0, 3.05, 0);
+      char.root.add(bubble);
+
+      bubble.visible = false;
+      guests.push({
+        char,
+        pos: entryPos,
+        dishId,
+        wantCount,
+        gotCount: 0,
+        bubble,
+        phase: 'queue',
+        eatTimer: 4.0,
+        assignedTable: null,
+        walkPhase: Math.random() * 6
+      });
+    }
+
+    function getQueueLineSpot(queueIndex) {
+      return new THREE.Vector3(-2.5, 0, 3.45 + queueIndex * 1.45);
+    }
+
+    function isPlayerInServeZone() {
+      const dx = player.pos.x - serveZonePos.x;
+      const dz = player.pos.z - serveZonePos.z;
+      return Math.hypot(dx, dz) <= serveZoneRadius;
+    }
+
+    function isPlayerInPutZone() {
+      const dx = player.pos.x - putZonePos.x;
+      const dz = player.pos.z - putZonePos.z;
+      return Math.hypot(dx, dz) <= putZoneRadius;
+    }
+
+    // =========================================================================
+    // 10. CONTROLS (WASD / ARROWS + TOUCH JOYSTICK)
+    // =========================================================================
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    const joystickZone = document.getElementById('joystick-zone');
+    const joystickKnob = document.getElementById('joystick-knob');
+    const joystick = { active: false, dx: 0, dy: 0, originX: 0, originY: 0 };
+
+    function updateJoystickVisual(clientX, clientY) {
+      const maxR = 40;
+      let dx = clientX - joystick.originX;
+      let dy = clientY - joystick.originY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joystickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      joystick.dx = dx / maxR;
+      joystick.dy = dy / maxR;
+    }
+
+    function resetJoystick() {
+      joystick.active = false;
+      joystick.dx = 0;
+      joystick.dy = 0;
+      joystickKnob.style.transform = 'translate(-50%, -50%)';
+      joystickZone.style.display = 'none';
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!state.started) return;
+      if (e.pointerType === 'touch' || e.button === 0) {
+        joystick.active = true;
+        joystick.originX = e.clientX;
+        joystick.originY = e.clientY;
+        joystickZone.style.left = `${Math.max(12, e.clientX - 62)}px`;
+        joystickZone.style.top = `${Math.max(12, e.clientY - 62)}px`;
+        joystickZone.style.display = 'block';
+        updateJoystickVisual(e.clientX, e.clientY);
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!joystick.active) return;
+      updateJoystickVisual(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('pointerup', resetJoystick);
+    window.addEventListener('pointercancel', resetJoystick);
+
+    // =========================================================================
+    // 11. HUD, UPGRADES & SETTINGS MODALS
+    // =========================================================================
+    function updateHud() {
+      const cashEl = document.getElementById('hud-cash');
+      const carryEl = document.getElementById('hud-carry');
+      const servedEl = document.getElementById('hud-served');
+      if (cashEl) cashEl.textContent = `₹${state.cash}`;
+      if (carryEl) {
+        const stateLabel = player.carried.length === 0 ? '(Empty)' : `(${player.carried.length} Held)`;
+        carryEl.innerHTML = `${player.carried.length} / ${state.carryCapacity} <span style="font-size:13px;font-weight:700;color:#6b7280;" id="hud-carry-state">${stateLabel}</span>`;
+      }
+      if (servedEl) servedEl.textContent = `${state.mealsServed}`;
+
+      const inZone = isPlayerInServeZone() || isPlayerInChatServeZone() || isPlayerInMithaiServeZone();
+      const queueCount = guests.filter((g) => g.phase === 'queue').length + chatZone.guests.filter((g) => g.phase === 'queue').length + mithaiZone.guests.filter((g) => g.phase === 'queue').length;
+      const totalCounter = counterPlates.length + chatZone.counterPlates.length + mithaiZone.counterPlates.length;
+      const zoneLine = document.getElementById('hud-zone-line');
+      if (zoneLine) {
+        zoneLine.textContent = `Serve Zone: ${inZone ? 'Serving' : 'Step In'} • Counter: ${totalCounter} • Line: ${queueCount}`;
+      }
+    }
+
+    function getUpgradeCost(key) {
+      const u = state.upgrades[key];
+      return u.baseCost + u.level * u.step;
+    }
+
+    function renderUpgrades() {
+      const list = document.getElementById('upgrades-list');
+      const items = [
+        { key: 'speed', title: '👟 Chef Walk Speed', desc: 'Move faster around kitchen & counter' },
+        { key: 'capacity', title: '🍽️ Carry Stack Limit', desc: 'Hold more plates at once (starts at 5)' },
+        { key: 'cookSpeed', title: '🔥 Machine Cook Speed', desc: 'Prepare dishes faster' },
+        { key: 'helper', title: '🧑‍🍳 Helper Staff', desc: 'Auto-carries plates to counter' }
+      ];
+
+      list.innerHTML = '';
+      items.forEach((item) => {
+        const u = state.upgrades[item.key];
+        const maxed = u.level >= u.max;
+        const cost = getUpgradeCost(item.key);
+        const row = document.createElement('div');
+        row.className = 'upgrade-row';
+        row.innerHTML = `
+          <div class="upgrade-info">
+            <strong>${item.title} (Lv.${u.level}/${u.max})</strong>
+            <span>${item.desc}</span>
+          </div>
+          <button class="buy-btn" ${maxed || state.cash < cost ? 'disabled' : ''}>
+            ${maxed ? 'MAX' : `₹${cost}`}
+          </button>
+        `;
+        const btn = row.querySelector('button');
+        btn.addEventListener('click', () => {
+          if (maxed || state.cash < cost) return;
+          state.cash -= cost;
+          u.level += 1;
+          if (item.key === 'speed') state.playerSpeed += 1.4;
+          if (item.key === 'capacity') state.carryCapacity += 2;
+          if (item.key === 'cookSpeed') state.cookSpeedMult += 0.25;
+          if (item.key === 'helper') spawnHelper();
+          sfx.unlock();
+          updateHud();
+          renderUpgrades();
+        });
+        list.appendChild(row);
+      });
+    }
+
+    function spawnHelper() {
+      const hChar = createCharacterMesh({
+        shirtColor: 0x0d9488,
+        pantsColor: 0x1e293b,
+        hasChefHat: true,
+        scale: 0.96
+      });
+      const pos = new THREE.Vector3(-4.5, 0, -2.5);
+      hChar.root.position.copy(pos);
+      scene.add(hChar.root);
+      helpers.push({
+        char: hChar,
+        pos,
+        walkPhase: Math.random() * 6
+      });
+    }
+
+    function resetGameToBeginning() {
+      state.cash = 200;
+      state.mealsServed = 0;
+      state.playerSpeed = 9.0;
+      state.carryCapacity = 5;
+      state.cookSpeedMult = 1.0;
+      state.helperCount = 0;
+      state.upgrades = {
+        speed: { level: 1, max: 6, baseCost: 80, step: 70 },
+        capacity: { level: 1, max: 6, baseCost: 100, step: 90 },
+        cookSpeed: { level: 1, max: 5, baseCost: 90, step: 85 },
+        helper: { level: 0, max: 3, baseCost: 160, step: 140 }
+      };
+
+      DISH_ORDER.forEach((id) => {
+        machines[id].unlocked = false;
+        machines[id].cookTimer = 0;
+        machines[id].preparedPlates = [];
+        refreshMachineVisuals(id);
+      });
+
+      counterPlates.length = 0;
+      rebuildCounterPlates();
+
+      tables.forEach((t) => {
+        t.unlocked = false;
+        t.occupiedBy = null;
+        refreshTableVisuals(t);
+      });
+
+      while (guests.length > 0) {
+        const g = guests.pop();
+        scene.remove(g.char.root);
+      }
+
+      while (helpers.length > 0) {
+        const h = helpers.pop();
+        scene.remove(h.char.root);
+      }
+
+      player.carried = [];
+      syncStackVisuals(player, []);
+
+      chatZone.unlocked = false;
+      chatZone.counterPlates.length = 0;
+      rebuildChatCounterPlates();
+      chatUnlockPad.visible = true;
+      chatPadLabel.visible = true;
+      chatWingGroup.visible = false;
+      CHAT_DISH_ORDER.forEach((id) => {
+        chatZone.machines[id].unlocked = false;
+        chatZone.machines[id].cookTimer = 0;
+        chatZone.machines[id].preparedPlates = [];
+        refreshChatMachineVisuals(id);
+      });
+      while (chatZone.guests.length > 0) {
+        scene.remove(chatZone.guests.pop().char.root);
+      }
+
+      mithaiZone.unlocked = false;
+      mithaiZone.counterPlates.length = 0;
+      rebuildMithaiCounterPlates();
+      mithaiUnlockPad.visible = true;
+      mithaiPadLabel.visible = true;
+      mithaiWingGroup.visible = false;
+      MITHAI_DISH_ORDER.forEach((id) => {
+        mithaiZone.machines[id].unlocked = false;
+        mithaiZone.machines[id].cookTimer = 0;
+        mithaiZone.machines[id].preparedPlates = [];
+        refreshMithaiMachineVisuals(id);
+      });
+      while (mithaiZone.guests.length > 0) {
+        scene.remove(mithaiZone.guests.pop().char.root);
+      }
+
+      player.pos.set(-2.5, 0, 2.2);
+      player.root.position.copy(player.pos);
+      spawnTimer = 0.5;
+      updateHud();
+    }
+
+    document.getElementById('btn-upgrades').addEventListener('click', () => {
+      renderUpgrades();
+      document.getElementById('upgrades-modal').classList.add('open');
+    });
+    document.getElementById('close-upgrades').addEventListener('click', () => {
+      document.getElementById('upgrades-modal').classList.remove('open');
+    });
+
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      document.getElementById('settings-modal').classList.add('open');
+    });
+    document.getElementById('close-settings').addEventListener('click', () => {
+      document.getElementById('settings-modal').classList.remove('open');
+    });
+
+    const toggleBgmBtn = document.getElementById('toggle-bgm');
+    toggleBgmBtn.addEventListener('click', () => {
+      sfx.bgmEnabled = !sfx.bgmEnabled;
+      toggleBgmBtn.textContent = sfx.bgmEnabled ? 'ON' : 'OFF';
+      toggleBgmBtn.classList.toggle('off', !sfx.bgmEnabled);
+      if (sfx.bgmEnabled && state.started) sfx.startBgm();
+      else sfx.stopBgm();
+    });
+
+    const toggleSfxBtn = document.getElementById('toggle-sfx');
+    toggleSfxBtn.addEventListener('click', () => {
+      sfx.sfxEnabled = !sfx.sfxEnabled;
+      toggleSfxBtn.textContent = sfx.sfxEnabled ? 'ON' : 'OFF';
+      toggleSfxBtn.classList.toggle('off', !sfx.sfxEnabled);
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      clearDeviceSave();
+      resetGameToBeginning();
+      saveProgressToDevice();
+      document.getElementById('settings-modal').classList.remove('open');
+      sfx.unlock();
+      spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.8, 0)), '🔄 STARTED FROM BEGINNING (₹200)', '#0284c7');
+    });
+
+    document.getElementById('btn-play').addEventListener('click', async () => {
+      sfx.init();
+      sfx.unlock();
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (_) {}
+      state.started = true;
+      document.getElementById('start-screen').style.display = 'none';
+      if (sfx.bgmEnabled) sfx.startBgm();
+      updateHud();
+    });
+
+    // =========================================================================
+    // 11B. RIGHT-SIDE EXPANSION: SHRIVASTAV CHATPATE CHATS (₹5,000 PAD, +20% COST)
+    // =========================================================================
+    const CHAT_UNLOCK_COST = 5000;
+    const CHAT_DISH_ORDER = ['samosa', 'vadapav', 'dahipizzaz', 'chocolatenamkeen'];
+
+    const CHAT_DISHES = {
+      samosa: {
+        id: 'samosa',
+        name: 'Samosa',
+        short: 'Samosa',
+        emoji: '🔺',
+        price: 20,
+        unlockCost: Math.round(150 * 1.2), // ₹180 (+20%)
+        cookTime: 1.5,
+        foodColor: 0xd97706,
+        garnishColor: 0x16a34a,
+        machinePos: new THREE.Vector3(19.5, 0, -5.5),
+        pickupPos: new THREE.Vector3(19.5, 0, -3.5)
+      },
+      vadapav: {
+        id: 'vadapav',
+        name: 'Vadapav',
+        short: 'Vadapav',
+        emoji: '🍔',
+        price: 20,
+        unlockCost: Math.round(350 * 1.2), // ₹420 (+20%)
+        cookTime: 1.8,
+        foodColor: 0xca8a04,
+        garnishColor: 0xdc2626,
+        machinePos: new THREE.Vector3(23.5, 0, -5.5),
+        pickupPos: new THREE.Vector3(23.5, 0, -3.5)
+      },
+      dahipizzaz: {
+        id: 'dahipizzaz',
+        name: 'Dahi Pizzaz',
+        short: 'Dahi Pizzaz',
+        emoji: '🍕',
+        price: 20,
+        unlockCost: Math.round(600 * 1.2), // ₹720 (+20%)
+        cookTime: 2.0,
+        foodColor: 0xfef9c3,
+        garnishColor: 0xe11d48,
+        machinePos: new THREE.Vector3(27.5, 0, -5.5),
+        pickupPos: new THREE.Vector3(27.5, 0, -3.5)
+      },
+      chocolatenamkeen: {
+        id: 'chocolatenamkeen',
+        name: 'Chocolate Namkeen',
+        short: 'Choco Namkeen',
+        emoji: '🍫',
+        price: 20,
+        unlockCost: Math.round(900 * 1.2), // ₹1080 (+20%)
+        cookTime: 2.2,
+        foodColor: 0x5c2c16,
+        garnishColor: 0xf59e0b,
+        machinePos: new THREE.Vector3(31.5, 0, -5.5),
+        pickupPos: new THREE.Vector3(31.5, 0, -3.5)
+      }
+    };
+
+    const chatZone = {
+      unlocked: false,
+      padPos: new THREE.Vector3(15.2, 0, 0.5),
+      counterPos: new THREE.Vector3(25.5, 0, 1.65),
+      putZonePos: new THREE.Vector3(23.6, 0, -0.1),
+      putZoneRadius: 1.35,
+      serveZonePos: new THREE.Vector3(27.4, 0, -0.1),
+      serveZoneRadius: 1.35,
+
+      counterPlates: [],
+      machines: {},
+      guests: [],
+      spawnTimer: 1.2,
+      pickupCadenceTimer: 0
+    };
+
+    const chatFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 15),
+      new THREE.MeshStandardMaterial({ color: 0xffedd5, roughness: 0.78 })
+    );
+    chatFloor.rotation.x = -Math.PI / 2;
+    chatFloor.position.set(25.5, 0.015, -1.5);
+    chatFloor.receiveShadow = true;
+    worldGroup.add(chatFloor);
+
+    const chatUnlockPad = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.55, 1.55, 0.1, 28),
+      new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.35
+      })
+    );
+    chatUnlockPad.position.set(chatZone.padPos.x, 0.05, chatZone.padPos.z);
+    worldGroup.add(chatUnlockPad);
+
+    const chatPadLabel = createLabelSprite(
+      '✨ SHRIVASTAV CHATPATE CHATS • ₹5,000',
+      '#fef08a',
+      '#b45309',
+      '#78350f',
+      6.4,
+      1.05
+    );
+    chatPadLabel.visible = false;
+    worldGroup.add(chatPadLabel);
+
+    const chatWingGroup = new THREE.Group();
+    chatWingGroup.visible = false;
+    worldGroup.add(chatWingGroup);
+
+    const chatBanner = createLabelSprite(
+      '🌶️ SHRIVASTAV CHATPATE CHATS (+20% MACHINE COST • ₹20/PLATE) 🌶️',
+      '#ffedd5',
+      '#c2410c',
+      '#7c2d12',
+      14.5,
+      2.3
+    );
+    chatBanner.visible = false;
+    chatWingGroup.add(chatBanner);
+
+    const chatCounterTable = new THREE.Mesh(
+      new THREE.BoxGeometry(7.6, 0.85, 1.4),
+      new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.55 })
+    );
+    chatCounterTable.position.set(chatZone.counterPos.x, 0.425, chatZone.counterPos.z);
+    chatCounterTable.castShadow = true;
+    chatWingGroup.add(chatCounterTable);
+
+    const chatCounterTop = new THREE.Mesh(
+      new THREE.BoxGeometry(7.8, 0.12, 1.68),
+      new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.4 })
+    );
+    chatCounterTop.position.set(chatZone.counterPos.x, 0.88, chatZone.counterPos.z);
+    chatWingGroup.add(chatCounterTop);
+
+    const chatCounterPlatesGroup = new THREE.Group();
+    chatCounterPlatesGroup.position.set(chatZone.counterPos.x, 0.96, chatZone.counterPos.z);
+    chatWingGroup.add(chatCounterPlatesGroup);
+
+    const chatCounterSign = createLabelSprite(
+      '🥙 SHRIVASTAV CHATPATE COUNTER (₹20 / PLATE)',
+      '#fff7ed',
+      '#c2410c',
+      '#7c2d12',
+      6.6,
+      0.92
+    );
+    chatCounterSign.visible = false;
+    chatWingGroup.add(chatCounterSign);
+
+    const chatServeRing = new THREE.Mesh(
+      new THREE.RingGeometry(chatZone.serveZoneRadius - 0.22, chatZone.serveZoneRadius, 36),
+      new THREE.MeshBasicMaterial({ color: 0x16a34a, side: THREE.DoubleSide })
+    );
+    chatServeRing.rotation.x = -Math.PI / 2;
+    chatServeRing.position.set(chatZone.serveZonePos.x, 0.04, chatZone.serveZonePos.z);
+    chatWingGroup.add(chatServeRing);
+
+    const chatServeDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(chatZone.serveZoneRadius - 0.22, 36),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.24 })
+    );
+    chatServeDisc.rotation.x = -Math.PI / 2;
+    chatServeDisc.position.set(chatZone.serveZonePos.x, 0.03, chatZone.serveZonePos.z);
+    chatWingGroup.add(chatServeDisc);
+
+    const chatServeLabel = createLabelSprite('🟢 STAND HERE TO SERVE', '#dcfce7', '#16a34a', '#14532d', 3.4, 0.72);
+    chatServeLabel.visible = false;
+    chatWingGroup.add(chatServeLabel);
+
+    const chatPutRing = new THREE.Mesh(
+      new THREE.RingGeometry(chatZone.putZoneRadius - 0.16, chatZone.putZoneRadius, 36),
+      new THREE.MeshBasicMaterial({ color: 0xd97706, side: THREE.DoubleSide })
+    );
+    chatPutRing.rotation.x = -Math.PI / 2;
+    chatPutRing.position.set(chatZone.putZonePos.x, 0.04, chatZone.putZonePos.z);
+    chatWingGroup.add(chatPutRing);
+
+    const chatPutDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(chatZone.putZoneRadius - 0.16, 36),
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.28 })
+    );
+    chatPutDisc.rotation.x = -Math.PI / 2;
+    chatPutDisc.position.set(chatZone.putZonePos.x, 0.03, chatZone.putZonePos.z);
+    chatWingGroup.add(chatPutDisc);
+
+
+
+    function rebuildChatCounterPlates() {
+      while (chatCounterPlatesGroup.children.length > 0) {
+        chatCounterPlatesGroup.remove(chatCounterPlatesGroup.children[0]);
+      }
+      chatZone.counterPlates.forEach((dishId, idx) => {
+        const col = idx % 8;
+        const stackHeight = Math.floor(idx / 8);
+        const plate = createPlateMesh(dishId);
+        plate.position.set((col - 3.5) * 0.85, stackHeight * 0.16, 0);
+        chatCounterPlatesGroup.add(plate);
+      });
+    }
+
+    CHAT_DISH_ORDER.forEach((dishId) => {
+      const dish = CHAT_DISHES[dishId];
+      const group = new THREE.Group();
+      group.position.copy(dish.machinePos);
+      chatWingGroup.add(group);
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.1, 1.5, 1.7),
+        new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.25, roughness: 0.5 })
+      );
+      body.position.y = 0.75;
+      body.castShadow = true;
+      group.add(body);
+
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.58, 0.52, 0.55, 20),
+        new THREE.MeshStandardMaterial({ color: dish.foodColor, roughness: 0.4 })
+      );
+      pot.position.y = 1.75;
+      group.add(pot);
+
+      const padMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.15, 1.15, 0.08, 28),
+        new THREE.MeshStandardMaterial({
+          color: 0xfef08a,
+          emissive: 0xd97706,
+          emissiveIntensity: 0.25,
+          roughness: 0.4
+        })
+      );
+      padMesh.position.set(0, 0.04, 2.0);
+      group.add(padMesh);
+
+      const labelSprite = createLabelSprite(
+        `🔒 ${dish.emoji} ${dish.short} • ₹${dish.unlockCost}`,
+        '#fffbeb',
+        '#c2410c',
+        '#7c2d12',
+        3.2,
+        0.78
+      );
+      labelSprite.position.set(0, 2.75, 0);
+      labelSprite.visible = false; group.add(labelSprite);
+
+      const padSprite = createLabelSprite(
+        `₹${dish.unlockCost} PAD`,
+        '#fef08a',
+        '#ca8a04',
+        '#713f12',
+        2.5,
+        0.62
+      );
+      padSprite.position.set(0, 0.75, 2.0);
+      padSprite.visible = false; group.add(padSprite);
+
+      const platesGroup = new THREE.Group();
+      platesGroup.position.set(0, 1.55, 0.2);
+      group.add(platesGroup);
+
+      chatZone.machines[dishId] = {
+        id: dishId,
+        unlocked: false,
+        cookTimer: 0,
+        preparedPlates: [],
+        group,
+        body,
+        padMesh,
+        labelSprite,
+        padSprite,
+        platesGroup
+      };
+    });
+
+    function refreshChatMachineVisuals(dishId) {
+      const dish = CHAT_DISHES[dishId];
+      const m = chatZone.machines[dishId];
+      if (m.unlocked) {
+        m.body.material.color.setHex(0xc2410c);
+        m.padMesh.material.color.setHex(0x86efac);
+        m.padMesh.material.emissive.setHex(0x16a34a);
+        m.padMesh.material.emissiveIntensity = 0.2;
+        m.labelSprite.material.map = createLabelSprite(
+          `${dish.emoji} ${dish.name} (₹${dish.price})`,
+          '#dcfce7',
+          '#16a34a',
+          '#14532d',
+          3.3,
+          0.78
+        ).material.map;
+        m.padSprite.visible = false;
+      } else {
+        m.body.material.color.setHex(0x9ca3af);
+        m.padMesh.material.color.setHex(0xfde047);
+        m.padMesh.material.emissive.setHex(0xd97706);
+        m.padMesh.material.emissiveIntensity = 0.3;
+        m.labelSprite.material.map = createLabelSprite(
+          `🔒 ${dish.emoji} ${dish.short} • ₹${dish.unlockCost}`,
+          '#fffbeb',
+          '#c2410c',
+          '#7c2d12',
+          3.2,
+          0.78
+        ).material.map;
+        m.padSprite.material.map = createLabelSprite(
+          `₹${dish.unlockCost} PAD`,
+          '#fef08a',
+          '#ca8a04',
+          '#713f12',
+          2.5,
+          0.62
+        ).material.map;
+        m.padSprite.visible = false;
+      }
+
+      while (m.platesGroup.children.length > 0) {
+        m.platesGroup.remove(m.platesGroup.children[0]);
+      }
+      m.preparedPlates.forEach((id, i) => {
+        const p = createPlateMesh(id);
+        p.position.set((i % 3 - 1) * 0.55, Math.floor(i / 3) * 0.16, 0);
+        m.platesGroup.add(p);
+      });
+    }
+
+    function isPlayerInChatServeZone() {
+      if (!chatZone.unlocked) return false;
+      return Math.hypot(player.pos.x - chatZone.serveZonePos.x, player.pos.z - chatZone.serveZonePos.z) <= chatZone.serveZoneRadius;
+    }
+
+    function spawnChatGuest() {
+      if (!chatZone.unlocked) return;
+      const unlockedIds = CHAT_DISH_ORDER.filter((id) => chatZone.machines[id].unlocked);
+      if (unlockedIds.length === 0 || chatZone.guests.length >= 6) return;
+
+      const dishId = unlockedIds[Math.floor(Math.random() * unlockedIds.length)];
+      const dish = CHAT_DISHES[dishId];
+      const wantCount = Math.min(3, 1 + Math.floor(Math.random() * 2));
+      const colors = [0xe11d48, 0x7c3aed, 0x0369a1, 0x047857];
+      const char = createCharacterMesh({
+        shirtColor: colors[Math.floor(Math.random() * colors.length)],
+        pantsColor: 0x1e293b,
+        hasChefHat: false,
+        scale: 0.98
+      });
+
+      const entryPos = new THREE.Vector3(17.5, 0, 7.5);
+      char.root.position.copy(entryPos);
+      scene.add(char.root);
+
+      const bubble = createLabelSprite(`${dish.emoji} ${dish.short} x${wantCount}`, '#ffffff', '#c2410c', '#7c2d12', 2.5, 0.68);
+      bubble.visible = false;
+      bubble.position.set(0, 3.05, 0);
+      char.root.add(bubble);
+
+      chatZone.guests.push({
+        char,
+        pos: entryPos,
+        dishId,
+        wantCount,
+        gotCount: 0,
+        bubble,
+        phase: 'queue',
+        walkPhase: Math.random() * 6
+      });
+    }
+
+    function updateChatZone(dt) {
+      if (!chatZone.unlocked && padPurchaseCooldown <= 0) {
+        if (Math.hypot(player.pos.x - chatZone.padPos.x, player.pos.z - chatZone.padPos.z) < 2.1 && state.cash >= CHAT_UNLOCK_COST) {
+          state.cash -= CHAT_UNLOCK_COST;
+          chatZone.unlocked = true;
+          padPurchaseCooldown = 0.5;
+          chatUnlockPad.visible = false;
+          chatPadLabel.visible = false;
+          chatWingGroup.visible = true;
+          CHAT_DISH_ORDER.forEach(refreshChatMachineVisuals);
+          sfx.unlock();
+          spawnFloatingText(chatZone.padPos.clone().add(new THREE.Vector3(0, 2.2, 0)), '🌶️ SHRIVASTAV CHATPATE CHATS UNLOCKED!', '#c2410c');
+          updateHud();
+        }
+      }
+
+      if (!chatZone.unlocked) return;
+
+      CHAT_DISH_ORDER.forEach((dishId) => {
+        const dish = CHAT_DISHES[dishId];
+        const m = chatZone.machines[dishId];
+
+        if (!m.unlocked) {
+          const padWorld = new THREE.Vector3(dish.machinePos.x, 0, dish.machinePos.z + 2.0);
+          if (
+            padPurchaseCooldown <= 0 &&
+            Math.hypot(player.pos.x - padWorld.x, player.pos.z - padWorld.z) < 1.85 &&
+            state.cash >= dish.unlockCost
+          ) {
+            state.cash -= dish.unlockCost;
+            m.unlocked = true;
+            padPurchaseCooldown = 0.45;
+            refreshChatMachineVisuals(dishId);
+            sfx.unlock();
+            spawnFloatingText(padWorld.clone().add(new THREE.Vector3(0, 1.8, 0)), `🔓 ${dish.name} (₹${dish.unlockCost})!`, '#c2410c');
+            updateHud();
+          }
+        } else {
+          if (m.preparedPlates.length < 6) {
+            m.cookTimer += dt * state.cookSpeedMult;
+            if (m.cookTimer >= dish.cookTime) {
+              m.cookTimer = 0;
+              m.preparedPlates.push(dishId);
+              refreshChatMachineVisuals(dishId);
+            }
+          }
+
+          if (
+            m.preparedPlates.length > 0 &&
+            player.carried.length < state.carryCapacity &&
+            Math.hypot(player.pos.x - dish.pickupPos.x, player.pos.z - dish.pickupPos.z) < 1.95
+          ) {
+            const plateDish = m.preparedPlates.pop();
+            player.carried.push(plateDish);
+            syncStackVisuals(player, player.carried);
+            refreshChatMachineVisuals(dishId);
+            sfx.pickup();
+            updateHud();
+          }
+        }
+      });
+
+      const inChatPut = Math.hypot(player.pos.x - chatZone.putZonePos.x, player.pos.z - chatZone.putZonePos.z) <= chatZone.putZoneRadius;
+      chatPutDisc.material.opacity = inChatPut ? 0.5 : 0.26;
+      if (
+        player.carried.length > 0 &&
+        chatZone.counterPlates.length < 32 &&
+        inChatPut
+      ) {
+        while (player.carried.length > 0 && chatZone.counterPlates.length < 32) {
+          chatZone.counterPlates.push(player.carried.pop());
+        }
+        syncStackVisuals(player, player.carried);
+        rebuildChatCounterPlates();
+        sfx.stack();
+        spawnFloatingText(chatZone.putZonePos.clone().add(new THREE.Vector3(0, 1.5, 0)), '🍽️ Placed on Counter!', '#b45309');
+        updateHud();
+      }
+
+
+
+      chatZone.spawnTimer -= dt;
+      if (chatZone.spawnTimer <= 0) {
+        chatZone.spawnTimer = 2.8;
+        spawnChatGuest();
+      }
+
+      const queueChatGuests = chatZone.guests.filter((g) => g.phase === 'queue');
+      queueChatGuests.forEach((g, idx) => {
+        const slot = new THREE.Vector3(25.5, 0, 3.45 + idx * 1.45);
+        const dx = slot.x - g.pos.x;
+        const dz = slot.z - g.pos.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.22) {
+          g.pos.x += (dx / dist) * 5.8 * dt;
+          g.pos.z += (dz / dist) * 5.8 * dt;
+          g.char.bodyGroup.rotation.y = Math.atan2(dx, dz);
+          g.walkPhase += dt * 10;
+          g.char.leftLeg.rotation.x = Math.sin(g.walkPhase) * 0.45;
+          g.char.rightLeg.rotation.x = -Math.sin(g.walkPhase) * 0.45;
+        } else {
+          g.pos.copy(slot);
+          g.char.bodyGroup.rotation.y = Math.PI;
+          g.char.leftLeg.rotation.x = 0;
+          g.char.rightLeg.rotation.x = 0;
+        }
+      });
+
+      chatZone.pickupCadenceTimer -= dt;
+      const inChatZone = isPlayerInChatServeZone();
+      chatServeDisc.material.opacity = inChatZone ? 0.42 : 0.2;
+
+      if (inChatZone && queueChatGuests.length > 0 && chatZone.counterPlates.length > 0 && chatZone.pickupCadenceTimer <= 0) {
+        const frontGuest = queueChatGuests[0];
+        const frontSlot = new THREE.Vector3(25.5, 0, 3.45);
+        if (Math.hypot(frontGuest.pos.x - frontSlot.x, frontGuest.pos.z - frontSlot.z) < 0.75 && frontGuest.gotCount < frontGuest.wantCount) {
+          let counterIdx = chatZone.counterPlates.indexOf(frontGuest.dishId);
+          if (counterIdx === -1 && chatZone.counterPlates.length > 0) counterIdx = 0;
+          if (counterIdx !== -1) {
+            const pickedDish = chatZone.counterPlates.splice(counterIdx, 1)[0];
+            rebuildChatCounterPlates();
+            frontGuest.gotCount += 1;
+            state.mealsServed += 1;
+
+            const carriedIds = [];
+            for (let i = 0; i < frontGuest.gotCount; i++) carriedIds.push(pickedDish);
+            syncStackVisuals(frontGuest.char, carriedIds);
+
+            const rem = frontGuest.wantCount - frontGuest.gotCount;
+            if (frontGuest.bubble) {
+              frontGuest.char.root.remove(frontGuest.bubble);
+            }
+            if (rem > 0) {
+              const dObj = CHAT_DISHES[frontGuest.dishId];
+              frontGuest.bubble = createLabelSprite(`${dObj.emoji} ${dObj.short} x${rem}`, '#ffffff', '#c2410c', '#7c2d12', 2.5, 0.68);
+              frontGuest.bubble.visible = false;
+              frontGuest.bubble.position.set(0, 3.05, 0);
+              frontGuest.char.root.add(frontGuest.bubble);
+            } else {
+              frontGuest.bubble = createLabelSprite('😋 Chatpate Yum!', '#dcfce7', '#16a34a', '#14532d', 2.4, 0.62);
+              frontGuest.bubble.visible = false;
+              frontGuest.bubble.position.set(0, 3.05, 0);
+              frontGuest.char.root.add(frontGuest.bubble);
+              frontGuest.phase = 'leaving';
+            }
+
+            sfx.coin();
+            addCash(20, frontGuest.pos.clone().add(new THREE.Vector3(0, 2.5, 0)));
+            chatZone.pickupCadenceTimer = 0.35;
+          }
+        }
+      }
+
+      for (let i = chatZone.guests.length - 1; i >= 0; i--) {
+        const g = chatZone.guests[i];
+        if (g.phase === 'leaving') {
+          const exitPos = new THREE.Vector3(41.0, 0, 8.5);
+          const dx = exitPos.x - g.pos.x;
+          const dz = exitPos.z - g.pos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.4) {
+            g.pos.x += (dx / dist) * 6.0 * dt;
+            g.pos.z += (dz / dist) * 6.0 * dt;
+            g.char.bodyGroup.rotation.y = Math.atan2(dx, dz);
+            g.walkPhase += dt * 11;
+            g.char.leftLeg.rotation.x = Math.sin(g.walkPhase) * 0.45;
+            g.char.rightLeg.rotation.x = -Math.sin(g.walkPhase) * 0.45;
+          } else {
+            scene.remove(g.char.root);
+            chatZone.guests.splice(i, 1);
+          }
+        }
+        g.char.root.position.copy(g.pos);
+      }
+    }
+
+    // =========================================================================
+    // 11C. THIRD SHOP EXPANSION: NARENDRA GIGGLY MITHAI (₹15,000 PAD)
+    // =========================================================================
+    const MITHAI_UNLOCK_COST = 15000;
+    const MITHAI_DISH_ORDER = ['yellowjamun', 'spicyrasmallai', 'koreanbalusahi', 'specialnarendra'];
+
+    const MITHAI_DISHES = {
+      yellowjamun: {
+        id: 'yellowjamun',
+        name: 'Yellow Jamun',
+        short: 'Yellow Jamun',
+        emoji: '🟡',
+        price: 20,
+        unlockCost: Math.round(150 * 1.2 * 1.2), // ₹216
+        cookTime: 1.5,
+        foodColor: 0xfacc15,
+        garnishColor: 0xfef9c3,
+        machinePos: new THREE.Vector3(44.5, 0, -5.5),
+        pickupPos: new THREE.Vector3(44.5, 0, -3.5)
+      },
+      spicyrasmallai: {
+        id: 'spicyrasmallai',
+        name: 'Spicy Rasmallai',
+        short: 'Spicy Rasmalai',
+        emoji: '🌶️',
+        price: 20,
+        unlockCost: Math.round(350 * 1.2 * 1.2), // ₹504
+        cookTime: 1.8,
+        foodColor: 0xfde047,
+        garnishColor: 0xef4444,
+        machinePos: new THREE.Vector3(48.5, 0, -5.5),
+        pickupPos: new THREE.Vector3(48.5, 0, -3.5)
+      },
+      koreanbalusahi: {
+        id: 'koreanbalusahi',
+        name: 'Korean Balusahi',
+        short: 'Korean Balusahi',
+        emoji: '🇰🇷',
+        price: 20,
+        unlockCost: Math.round(600 * 1.2 * 1.2), // ₹864
+        cookTime: 2.0,
+        foodColor: 0xf59e0b,
+        garnishColor: 0xfb7185,
+        machinePos: new THREE.Vector3(52.5, 0, -5.5),
+        pickupPos: new THREE.Vector3(52.5, 0, -3.5)
+      },
+      specialnarendra: {
+        id: 'specialnarendra',
+        name: 'Special Narendra',
+        short: 'Special Narendra',
+        emoji: '👑',
+        price: 20,
+        unlockCost: Math.round(900 * 1.2 * 1.2), // ₹1296
+        cookTime: 2.2,
+        foodColor: 0xf472b6,
+        garnishColor: 0xfef08a,
+        machinePos: new THREE.Vector3(56.5, 0, -5.5),
+        pickupPos: new THREE.Vector3(56.5, 0, -3.5)
+      }
+    };
+
+    const mithaiZone = {
+      unlocked: false,
+      padPos: new THREE.Vector3(39.5, 0, 0.5),
+      counterPos: new THREE.Vector3(50.5, 0, 1.65),
+      putZonePos: new THREE.Vector3(48.6, 0, -0.1),
+      putZoneRadius: 1.35,
+      serveZonePos: new THREE.Vector3(52.4, 0, -0.1),
+      serveZoneRadius: 1.35,
+
+      counterPlates: [],
+      machines: {},
+      guests: [],
+      spawnTimer: 1.2,
+      pickupCadenceTimer: 0
+    };
+
+    const mithaiFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 15),
+      new THREE.MeshStandardMaterial({ color: 0xfef9c3, roughness: 0.78 })
+    );
+    mithaiFloor.rotation.x = -Math.PI / 2;
+    mithaiFloor.position.set(50.5, 0.015, -1.5);
+    mithaiFloor.receiveShadow = true;
+    worldGroup.add(mithaiFloor);
+
+    const mithaiUnlockPad = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.55, 1.55, 0.1, 28),
+      new THREE.MeshStandardMaterial({
+        color: 0xf472b6,
+        emissive: 0xdb2777,
+        emissiveIntensity: 0.35
+      })
+    );
+    mithaiUnlockPad.position.set(mithaiZone.padPos.x, 0.05, mithaiZone.padPos.z);
+    worldGroup.add(mithaiUnlockPad);
+
+    const mithaiPadLabel = createLabelSprite(
+      '🍬 NARENDRA GIGGLY MITHAI • ₹15,000',
+      '#fdf2f8',
+      '#db2777',
+      '#831843',
+      6.8,
+      1.05
+    );
+    mithaiPadLabel.visible = false;
+    worldGroup.add(mithaiPadLabel);
+
+    const mithaiWingGroup = new THREE.Group();
+    mithaiWingGroup.visible = false;
+    worldGroup.add(mithaiWingGroup);
+
+    const mithaiCounterTable = new THREE.Mesh(
+      new THREE.BoxGeometry(7.6, 0.85, 1.4),
+      new THREE.MeshStandardMaterial({ color: 0xdb2777, roughness: 0.55 })
+    );
+    mithaiCounterTable.position.set(mithaiZone.counterPos.x, 0.425, mithaiZone.counterPos.z);
+    mithaiCounterTable.castShadow = true;
+    mithaiWingGroup.add(mithaiCounterTable);
+
+    const mithaiCounterTop = new THREE.Mesh(
+      new THREE.BoxGeometry(7.8, 0.12, 1.68),
+      new THREE.MeshStandardMaterial({ color: 0xfdf2f8, roughness: 0.4 })
+    );
+    mithaiCounterTop.position.set(mithaiZone.counterPos.x, 0.88, mithaiZone.counterPos.z);
+    mithaiWingGroup.add(mithaiCounterTop);
+
+    const mithaiCounterPlatesGroup = new THREE.Group();
+    mithaiCounterPlatesGroup.position.set(mithaiZone.counterPos.x, 0.96, mithaiZone.counterPos.z);
+    mithaiWingGroup.add(mithaiCounterPlatesGroup);
+
+    const mithaiServeRing = new THREE.Mesh(
+      new THREE.RingGeometry(mithaiZone.serveZoneRadius - 0.22, mithaiZone.serveZoneRadius, 36),
+      new THREE.MeshBasicMaterial({ color: 0x16a34a, side: THREE.DoubleSide })
+    );
+    mithaiServeRing.rotation.x = -Math.PI / 2;
+    mithaiServeRing.position.set(mithaiZone.serveZonePos.x, 0.04, mithaiZone.serveZonePos.z);
+    mithaiWingGroup.add(mithaiServeRing);
+
+    const mithaiServeDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(mithaiZone.serveZoneRadius - 0.22, 36),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.24 })
+    );
+    mithaiServeDisc.rotation.x = -Math.PI / 2;
+    mithaiServeDisc.position.set(mithaiZone.serveZonePos.x, 0.03, mithaiZone.serveZonePos.z);
+    mithaiWingGroup.add(mithaiServeDisc);
+
+    const mithaiPutRing = new THREE.Mesh(
+      new THREE.RingGeometry(mithaiZone.putZoneRadius - 0.16, mithaiZone.putZoneRadius, 36),
+      new THREE.MeshBasicMaterial({ color: 0xd97706, side: THREE.DoubleSide })
+    );
+    mithaiPutRing.rotation.x = -Math.PI / 2;
+    mithaiPutRing.position.set(mithaiZone.putZonePos.x, 0.04, mithaiZone.putZonePos.z);
+    mithaiWingGroup.add(mithaiPutRing);
+
+    const mithaiPutDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(mithaiZone.putZoneRadius - 0.16, 36),
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.28 })
+    );
+    mithaiPutDisc.rotation.x = -Math.PI / 2;
+    mithaiPutDisc.position.set(mithaiZone.putZonePos.x, 0.03, mithaiZone.putZonePos.z);
+    mithaiWingGroup.add(mithaiPutDisc);
+
+    function rebuildMithaiCounterPlates() {
+      while (mithaiCounterPlatesGroup.children.length > 0) {
+        mithaiCounterPlatesGroup.remove(mithaiCounterPlatesGroup.children[0]);
+      }
+      mithaiZone.counterPlates.forEach((dishId, idx) => {
+        const col = idx % 8;
+        const stackHeight = Math.floor(idx / 8);
+        const plate = createPlateMesh(dishId);
+        plate.position.set((col - 3.5) * 0.85, stackHeight * 0.16, 0);
+        mithaiCounterPlatesGroup.add(plate);
+      });
+    }
+
+    MITHAI_DISH_ORDER.forEach((dishId) => {
+      const dish = MITHAI_DISHES[dishId];
+      const group = new THREE.Group();
+      group.position.copy(dish.machinePos);
+      mithaiWingGroup.add(group);
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.1, 1.5, 1.7),
+        new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.25, roughness: 0.5 })
+      );
+      body.position.y = 0.75;
+      body.castShadow = true;
+      group.add(body);
+
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.58, 0.52, 0.55, 20),
+        new THREE.MeshStandardMaterial({ color: dish.foodColor, roughness: 0.4 })
+      );
+      pot.position.y = 1.75;
+      group.add(pot);
+
+      const padMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.15, 1.15, 0.08, 28),
+        new THREE.MeshStandardMaterial({
+          color: 0xfef08a,
+          emissive: 0xd97706,
+          emissiveIntensity: 0.25,
+          roughness: 0.4
+        })
+      );
+      padMesh.position.set(0, 0.04, 2.0);
+      group.add(padMesh);
+
+      const platesGroup = new THREE.Group();
+      platesGroup.position.set(0, 1.55, 0.2);
+      group.add(platesGroup);
+
+      mithaiZone.machines[dishId] = {
+        id: dishId,
+        unlocked: false,
+        cookTimer: 0,
+        preparedPlates: [],
+        group,
+        body,
+        padMesh,
+        platesGroup
+      };
+    });
+
+    function refreshMithaiMachineVisuals(dishId) {
+      const m = mithaiZone.machines[dishId];
+      if (m.unlocked) {
+        m.body.material.color.setHex(0xdb2777);
+        m.padMesh.material.color.setHex(0x86efac);
+        m.padMesh.material.emissive.setHex(0x16a34a);
+        m.padMesh.material.emissiveIntensity = 0.2;
+      } else {
+        m.body.material.color.setHex(0x9ca3af);
+        m.padMesh.material.color.setHex(0xfde047);
+        m.padMesh.material.emissive.setHex(0xd97706);
+        m.padMesh.material.emissiveIntensity = 0.3;
+      }
+
+      while (m.platesGroup.children.length > 0) {
+        m.platesGroup.remove(m.platesGroup.children[0]);
+      }
+      m.preparedPlates.forEach((id, i) => {
+        const p = createPlateMesh(id);
+        p.position.set((i % 3 - 1) * 0.55, Math.floor(i / 3) * 0.16, 0);
+        m.platesGroup.add(p);
+      });
+    }
+
+    function isPlayerInMithaiServeZone() {
+      if (!mithaiZone.unlocked) return false;
+      return Math.hypot(player.pos.x - mithaiZone.serveZonePos.x, player.pos.z - mithaiZone.serveZonePos.z) <= mithaiZone.serveZoneRadius;
+    }
+
+    function spawnMithaiGuest() {
+      if (!mithaiZone.unlocked) return;
+      const unlockedIds = MITHAI_DISH_ORDER.filter((id) => mithaiZone.machines[id].unlocked);
+      if (unlockedIds.length === 0 || mithaiZone.guests.length >= 6) return;
+
+      const dishId = unlockedIds[Math.floor(Math.random() * unlockedIds.length)];
+      const wantCount = Math.min(3, 1 + Math.floor(Math.random() * 2));
+      const colors = [0xdb2777, 0xea580c, 0x7c3aed, 0x059669];
+      const char = createCharacterMesh({
+        shirtColor: colors[Math.floor(Math.random() * colors.length)],
+        pantsColor: 0x1e293b,
+        hasChefHat: false,
+        scale: 0.98
+      });
+
+      const entryPos = new THREE.Vector3(41.5, 0, 7.5);
+      char.root.position.copy(entryPos);
+      scene.add(char.root);
+
+      mithaiZone.guests.push({
+        char,
+        pos: entryPos,
+        dishId,
+        wantCount,
+        gotCount: 0,
+        phase: 'queue',
+        walkPhase: Math.random() * 6
+      });
+    }
+
+    function updateMithaiZone(dt) {
+      if (!mithaiZone.unlocked && padPurchaseCooldown <= 0) {
+        if (Math.hypot(player.pos.x - mithaiZone.padPos.x, player.pos.z - mithaiZone.padPos.z) < 2.1 && state.cash >= MITHAI_UNLOCK_COST) {
+          state.cash -= MITHAI_UNLOCK_COST;
+          mithaiZone.unlocked = true;
+          padPurchaseCooldown = 0.5;
+          mithaiUnlockPad.visible = false;
+          mithaiPadLabel.visible = false;
+          mithaiWingGroup.visible = true;
+          MITHAI_DISH_ORDER.forEach(refreshMithaiMachineVisuals);
+          sfx.unlock();
+          spawnFloatingText(mithaiZone.padPos.clone().add(new THREE.Vector3(0, 2.2, 0)), '🍬 NARENDRA GIGGLY MITHAI UNLOCKED!', '#db2777');
+          updateHud();
+        }
+      }
+
+      if (!mithaiZone.unlocked) return;
+
+      MITHAI_DISH_ORDER.forEach((dishId) => {
+        const dish = MITHAI_DISHES[dishId];
+        const m = mithaiZone.machines[dishId];
+
+        if (!m.unlocked) {
+          const padWorld = new THREE.Vector3(dish.machinePos.x, 0, dish.machinePos.z + 2.0);
+          if (
+            padPurchaseCooldown <= 0 &&
+            Math.hypot(player.pos.x - padWorld.x, player.pos.z - padWorld.z) < 1.85 &&
+            state.cash >= dish.unlockCost
+          ) {
+            state.cash -= dish.unlockCost;
+            m.unlocked = true;
+            padPurchaseCooldown = 0.45;
+            refreshMithaiMachineVisuals(dishId);
+            sfx.unlock();
+            spawnFloatingText(padWorld.clone().add(new THREE.Vector3(0, 1.8, 0)), `🔓 ${dish.name} (₹${dish.unlockCost})!`, '#db2777');
+            updateHud();
+          }
+        } else {
+          if (m.preparedPlates.length < 6) {
+            m.cookTimer += dt * state.cookSpeedMult;
+            if (m.cookTimer >= dish.cookTime) {
+              m.cookTimer = 0;
+              m.preparedPlates.push(dishId);
+              refreshMithaiMachineVisuals(dishId);
+            }
+          }
+
+          if (
+            m.preparedPlates.length > 0 &&
+            player.carried.length < state.carryCapacity &&
+            Math.hypot(player.pos.x - dish.pickupPos.x, player.pos.z - dish.pickupPos.z) < 1.95
+          ) {
+            const plateDish = m.preparedPlates.pop();
+            player.carried.push(plateDish);
+            syncStackVisuals(player, player.carried);
+            refreshMithaiMachineVisuals(dishId);
+            sfx.pickup();
+            updateHud();
+          }
+        }
+      });
+
+      const inMithaiPut = Math.hypot(player.pos.x - mithaiZone.putZonePos.x, player.pos.z - mithaiZone.putZonePos.z) <= mithaiZone.putZoneRadius;
+      mithaiPutDisc.material.opacity = inMithaiPut ? 0.5 : 0.26;
+      if (player.carried.length > 0 && mithaiZone.counterPlates.length < 32 && inMithaiPut) {
+        while (player.carried.length > 0 && mithaiZone.counterPlates.length < 32) {
+          mithaiZone.counterPlates.push(player.carried.pop());
+        }
+        syncStackVisuals(player, player.carried);
+        rebuildMithaiCounterPlates();
+        sfx.stack();
+        spawnFloatingText(mithaiZone.putZonePos.clone().add(new THREE.Vector3(0, 1.5, 0)), '🍬 Placed on Mithai Counter!', '#db2777');
+        updateHud();
+      }
+
+      mithaiZone.spawnTimer -= dt;
+      if (mithaiZone.spawnTimer <= 0) {
+        mithaiZone.spawnTimer = 2.8;
+        spawnMithaiGuest();
+      }
+
+      const queueMithaiGuests = mithaiZone.guests.filter((g) => g.phase === 'queue');
+      queueMithaiGuests.forEach((g, idx) => {
+        const slot = new THREE.Vector3(50.5, 0, 3.45 + idx * 1.45);
+        const dx = slot.x - g.pos.x;
+        const dz = slot.z - g.pos.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.22) {
+          g.pos.x += (dx / dist) * 5.8 * dt;
+          g.pos.z += (dz / dist) * 5.8 * dt;
+          g.char.bodyGroup.rotation.y = Math.atan2(dx, dz);
+          g.walkPhase += dt * 10;
+          g.char.leftLeg.rotation.x = Math.sin(g.walkPhase) * 0.45;
+          g.char.rightLeg.rotation.x = -Math.sin(g.walkPhase) * 0.45;
+        } else {
+          g.pos.copy(slot);
+          g.char.bodyGroup.rotation.y = Math.PI;
+          g.char.leftLeg.rotation.x = 0;
+          g.char.rightLeg.rotation.x = 0;
+        }
+      });
+
+      mithaiZone.pickupCadenceTimer -= dt;
+      const inMithaiZone = isPlayerInMithaiServeZone();
+      mithaiServeDisc.material.opacity = inMithaiZone ? 0.42 : 0.2;
+
+      if (inMithaiZone && queueMithaiGuests.length > 0 && mithaiZone.counterPlates.length > 0 && mithaiZone.pickupCadenceTimer <= 0) {
+        const frontGuest = queueMithaiGuests[0];
+        const frontSlot = new THREE.Vector3(50.5, 0, 3.45);
+        if (Math.hypot(frontGuest.pos.x - frontSlot.x, frontGuest.pos.z - frontSlot.z) < 0.75 && frontGuest.gotCount < frontGuest.wantCount) {
+          let counterIdx = mithaiZone.counterPlates.indexOf(frontGuest.dishId);
+          if (counterIdx === -1 && mithaiZone.counterPlates.length > 0) counterIdx = 0;
+          if (counterIdx !== -1) {
+            const pickedDish = mithaiZone.counterPlates.splice(counterIdx, 1)[0];
+            rebuildMithaiCounterPlates();
+            frontGuest.gotCount += 1;
+            state.mealsServed += 1;
+
+            const carriedIds = [];
+            for (let i = 0; i < frontGuest.gotCount; i++) carriedIds.push(pickedDish);
+            syncStackVisuals(frontGuest.char, carriedIds);
+
+            if (frontGuest.gotCount >= frontGuest.wantCount) {
+              frontGuest.phase = 'leaving';
+            }
+
+            sfx.coin();
+            addCash(20, frontGuest.pos.clone().add(new THREE.Vector3(0, 2.5, 0)));
+            mithaiZone.pickupCadenceTimer = 0.35;
+          }
+        }
+      }
+
+      for (let i = mithaiZone.guests.length - 1; i >= 0; i--) {
+        const g = mithaiZone.guests[i];
+        if (g.phase === 'leaving') {
+          const exitPos = new THREE.Vector3(66.0, 0, 8.5);
+          const dx = exitPos.x - g.pos.x;
+          const dz = exitPos.z - g.pos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.4) {
+            g.pos.x += (dx / dist) * 6.0 * dt;
+            g.pos.z += (dz / dist) * 6.0 * dt;
+            g.char.bodyGroup.rotation.y = Math.atan2(dx, dz);
+            g.walkPhase += dt * 11;
+            g.char.leftLeg.rotation.x = Math.sin(g.walkPhase) * 0.45;
+            g.char.rightLeg.rotation.x = -Math.sin(g.walkPhase) * 0.45;
+          } else {
+            scene.remove(g.char.root);
+            mithaiZone.guests.splice(i, 1);
+          }
+        }
+        g.char.root.position.copy(g.pos);
+      }
+    }
+
+
+    // Mobile horizontal/landscape prompt controller
+    let landscapeDismissed = false;
+    function checkOrientationPrompt() {
+      const promptEl = document.getElementById('landscape-prompt');
+      if (!promptEl) return;
+      const isMobileOrTouch =
+        window.matchMedia('(pointer: coarse)').matches ||
+        /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      const isPortrait = window.innerHeight > window.innerWidth;
+
+      if (isMobileOrTouch && isPortrait && !landscapeDismissed) {
+        promptEl.style.display = 'flex';
+      } else {
+        promptEl.style.display = 'none';
+        if (!isPortrait) {
+          landscapeDismissed = false;
+        }
+      }
+    }
+
+    document.getElementById('btn-dismiss-landscape').addEventListener('click', () => {
+      landscapeDismissed = true;
+      checkOrientationPrompt();
+    });
+
+    window.addEventListener('orientationchange', () => {
+      setTimeout(checkOrientationPrompt, 120);
+    });
+    checkOrientationPrompt();
+
+    // =========================================================================
+    // 12. MAIN SIMULATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function updatePlayer(dt) {
+      let mx = joystick.active ? joystick.dx : 0;
+      let mz = joystick.active ? joystick.dy : 0;
+
+      if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+      if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+
+      const len = Math.hypot(mx, mz);
+      if (len > 0.001) {
+        const nx = mx / Math.max(1, len);
+        const nz = mz / Math.max(1, len);
+        player.pos.x += nx * state.playerSpeed * dt;
+        player.pos.z += nz * state.playerSpeed * dt;
+        player.bodyGroup.rotation.y = Math.atan2(nx, nz);
+        player.walkPhase += dt * 13;
+        player.leftLeg.rotation.x = Math.sin(player.walkPhase) * 0.55;
+        player.rightLeg.rotation.x = -Math.sin(player.walkPhase) * 0.55;
+      } else {
+        player.leftLeg.rotation.x = 0;
+        player.rightLeg.rotation.x = 0;
+        // Turn gently toward +Z (front camera) when standing still so player's face is visible
+        const targetYaw = 0;
+        let diff = targetYaw - player.bodyGroup.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        player.bodyGroup.rotation.y += diff * Math.min(1, 8 * dt);
+      }
+
+      player.pos.x = Math.max(-16.2, Math.min(70.2, player.pos.x));
+      player.pos.z = Math.max(-6.8, Math.min(11.8, player.pos.z));
+      player.root.position.copy(player.pos);
+
+      const desiredCam = player.pos.clone().add(cameraOffset);
+      camera.position.lerp(desiredCam, 1 - Math.exp(-6 * dt));
+      camera.lookAt(player.pos.x, 1.0, player.pos.z - 1.2);
+    }
+
+    function updatePadsAndMachines(dt) {
+      if (padPurchaseCooldown > 0) padPurchaseCooldown -= dt;
+
+      DISH_ORDER.forEach((dishId) => {
+        const dish = DISHES[dishId];
+        const m = machines[dishId];
+
+        if (!m.unlocked) {
+          const padWorld = new THREE.Vector3(dish.machinePos.x, 0, dish.machinePos.z + 2.0);
+          if (
+            padPurchaseCooldown <= 0 &&
+            Math.hypot(player.pos.x - padWorld.x, player.pos.z - padWorld.z) < 1.85 &&
+            state.cash >= dish.unlockCost
+          ) {
+            state.cash -= dish.unlockCost;
+            m.unlocked = true;
+            padPurchaseCooldown = 0.45;
+            refreshMachineVisuals(dishId);
+            sfx.unlock();
+            spawnFloatingText(padWorld.clone().add(new THREE.Vector3(0, 1.8, 0)), `🔓 ${dish.name}!`, '#d97706');
+            updateHud();
+          }
+        } else {
+          if (m.preparedPlates.length < 6) {
+            m.cookTimer += dt * state.cookSpeedMult;
+            if (m.cookTimer >= dish.cookTime) {
+              m.cookTimer = 0;
+              m.preparedPlates.push(dishId);
+              refreshMachineVisuals(dishId);
+            }
+          }
+
+          if (
+            m.preparedPlates.length > 0 &&
+            player.carried.length < state.carryCapacity &&
+            Math.hypot(player.pos.x - dish.pickupPos.x, player.pos.z - dish.pickupPos.z) < 1.95
+          ) {
+            const plateDish = m.preparedPlates.pop();
+            player.carried.push(plateDish);
+            syncStackVisuals(player, player.carried);
+            refreshMachineVisuals(dishId);
+            sfx.pickup();
+            updateHud();
+          }
+        }
+      });
+
+      tables.forEach((t) => {
+        if (!t.unlocked && padPurchaseCooldown <= 0) {
+          if (Math.hypot(player.pos.x - t.pos.x, player.pos.z - t.pos.z) < 2.0 && state.cash >= t.cost) {
+            state.cash -= t.cost;
+            t.unlocked = true;
+            padPurchaseCooldown = 0.45;
+            refreshTableVisuals(t);
+            sfx.unlock();
+            spawnFloatingText(t.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), '🪑 Table Ready!', '#d97706');
+            updateHud();
+          }
+        }
+      });
+
+      const inPut = isPlayerInPutZone();
+      putZoneDisc.material.opacity = inPut ? 0.5 : 0.26;
+      putZoneRing.scale.setScalar(inPut ? 1.05 + Math.sin(performance.now() * 0.008) * 0.03 : 1.0);
+
+      if (
+        player.carried.length > 0 &&
+        counterPlates.length < 32 &&
+        inPut
+      ) {
+        while (player.carried.length > 0 && counterPlates.length < 32) {
+          counterPlates.push(player.carried.pop());
+        }
+        syncStackVisuals(player, player.carried);
+        rebuildCounterPlates();
+        sfx.stack();
+        spawnFloatingText(putZonePos.clone().add(new THREE.Vector3(0, 1.5, 0)), '🍽️ Placed on Counter!', '#b45309');
+        updateHud();
+      }
+
+      const inMainBin = Math.hypot(player.pos.x - dustbinPos.x, player.pos.z - dustbinPos.z) <= dustbinRadius;
+      mainDustbin.disc.material.opacity = inMainBin ? 0.5 : 0.22;
+      if (player.carried.length > 0 && inMainBin) {
+        const thrownCount = player.carried.length;
+        player.carried.length = 0;
+        syncStackVisuals(player, player.carried);
+        sfx.playTone(220, 0.14, 'sawtooth', 0.08, 0);
+        spawnFloatingText(dustbinPos.clone().add(new THREE.Vector3(0, 1.6, 0)), `🗑️ Threw ${thrownCount} plate${thrownCount > 1 ? 's' : ''}!`, '#dc2626');
+        updateHud();
+      }
+    }
+
+    function updateHelpers(dt) {
+      helpers.forEach((h) => {
+        let targetMachine = null;
+        for (const id of DISH_ORDER) {
+          if (machines[id].unlocked && machines[id].preparedPlates.length > 0) {
+            targetMachine = machines[id];
+            break;
+          }
+        }
+
+        let goal = new THREE.Vector3(-4.5, 0, -2.5);
+        if (h.char.carried.length > 0) {
+          goal = new THREE.Vector3(counterPos.x, 0, counterPos.z - 1.3);
+        } else if (targetMachine) {
+          goal = targetMachine.pickupPos;
+        }
+
+        const dx = goal.x - h.pos.x;
+        const dz = goal.z - h.pos.z;
+        const dist = Math.hypot(dx, dz);
+
+        if (dist > 0.45) {
+          const speed = 6.2;
+          h.pos.x += (dx / dist) * speed * dt;
+          h.pos.z += (dz / dist) * speed * dt;
+          h.char.bodyGroup.rotation.y = Math.atan2(dx, dz);
+          h.walkPhase += dt * 11;
+          h.char.leftLeg.rotation.x = Math.sin(h.walkPhase) * 0.45;
+          h.char.rightLeg.rotation.x = -Math.sin(h.walkPhase) * 0.45;
+        } else {
+          h.char.leftLeg.rotation.x = 0;
+          h.char.rightLeg.rotation.x = 0;
+          if (h.char.carried.length > 0 && counterPlates.length < 32) {
+            while (h.char.carried.length > 0 && counterPlates.length < 32) {
+              counterPlates.push(h.char.carried.pop());
+            }
+            syncStackVisuals(h.char, h.char.carried);
+            rebuildCounterPlates();
+          } else if (targetMachine && targetMachine.preparedPlates.length > 0 && h.char.carried.length < 4) {
+            h.char.carried.push(targetMachine.preparedPlates.pop());
+            syncStackVisuals(h.char, h.char.carried);
+            refreshMachineVisuals(targetMachine.id);
+          }
+        }
+
+        h.char.root.position.copy(h.pos);
+      });
+    }
+
+    function updateGuestsAndServeZone(dt) {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnTimer = 2.6;
+        spawnGuest();
+      }
+
+      const queueGuests = guests.filter((g) => g.phase === 'queue');
+      queueGuests.forEach((g, idx) => {
+        const slot = getQueueLineSpot(idx);
+        const dx = slot.x - g.pos.x;
+        const dz = slot.z - g.pos.z;
+        const dist = Math.hypot(dx, dz);
+
+        if (dist > 0.22) {
+          const speed = 5.8;
+          g.pos.x += (dx / dist) * speed * dt;
+          g.pos.z += (dz / dist) * speed * dt;
+          g.char.bodyGroup.rotation.y = Math.atan2(dx, dz);
+          g.walkPhase += dt * 10;
+          g.char.leftLeg.rotation.x = Math.sin(g.walkPhase) * 0.45;
+          g.char.rightLeg.rotation.x = -Math.sin(g.walkPhase) * 0.45;
+        } else {
+          g.pos.copy(slot);
+          // Face the counter & chef (-Z -> Math.PI) in a neat single-file line
+          g.char.bodyGroup.rotation.y = Math.PI;
+          g.char.leftLeg.rotation.x = 0;
+          g.char.rightLeg.rotation.x = 0;
+        }
+      });
+
+      pickupCadenceTimer -= dt;
+      const inZone = isPlayerInServeZone();
+      serveZoneDisc.material.opacity = inZone ? 0.42 : 0.2;
+      serveZoneRing.scale.setScalar(inZone ? 1.04 + Math.sin(performance.now() * 0.008) * 0.03 : 1.0);
+
+      if (inZone && queueGuests.length > 0 && counterPlates.length > 0 && pickupCadenceTimer <= 0) {
+        const frontGuest = queueGuests[0];
+        const frontSlot = getQueueLineSpot(0);
+        const readyAtFront = Math.hypot(frontGuest.pos.x - frontSlot.x, frontGuest.pos.z - frontSlot.z) < 0.75;
+
+        if (readyAtFront && frontGuest.gotCount < frontGuest.wantCount) {
+          let counterIdx = counterPlates.indexOf(frontGuest.dishId);
+          if (counterIdx === -1 && counterPlates.length > 0) {
+            counterIdx = 0;
+          }
+
+          if (counterIdx !== -1) {
+            const pickedDish = counterPlates.splice(counterIdx, 1)[0];
+            rebuildCounterPlates();
+
+            frontGuest.gotCount += 1;
+            state.mealsServed += 1;
+            const platePrice = (DISHES[pickedDish] && DISHES[pickedDish].price) || 20;
+
+            const carriedIds = [];
+            for (let i = 0; i < frontGuest.gotCount; i++) carriedIds.push(pickedDish);
+            syncStackVisuals(frontGuest.char, carriedIds);
+
+            if (frontGuest.gotCount >= frontGuest.wantCount) {
+              const openTable = tables.find((t) => t.unlocked && !t.occupiedBy);
+              if (openTable) {
+                openTable.occupiedBy = frontGuest;
+                frontGuest.assignedTable = openTable;
+                frontGuest.phase = 'eating';
+                frontGuest.eatTimer = 4.0;
+              } else {
+                frontGuest.phase = 'leaving';
+              }
+            }
+
+            sfx.coin();
+            addCash(platePrice, frontGuest.pos.clone().add(new THREE.Vector3(0, 2.6, 0)));
+            pickupCadenceTimer = 0.32;
+          }
+        }
+      }
+
+      for (let i = guests.length - 1; i >= 0; i--) {
+        const g = guests[i];
+        if (g.phase === 'eating' && g.assignedTable) {
+          const target = g.assignedTable.seatSpot;
+          const dx = target.x - g.pos.x;
+          const dz = target.z - g.pos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.25) {
+            g.pos.x += (dx / dist) * 5.6 * dt;
+            g.pos.z += (dz / dist) * 5.6 * dt;
+            g.char.bodyGroup.rotation.y = Math.atan2(dx, dz);
+            g.walkPhase += dt * 10;
+            g.char.leftLeg.rotation.x = Math.sin(g.walkPhase) * 0.45;
+            g.char.rightLeg.rotation.x = -Math.sin(g.walkPhase) * 0.45;
+          } else {
+            g.char.bodyGroup.rotation.y = Math.PI;
+            g.char.leftLeg.rotation.x = 0;
+            g.char.rightLeg.rotation.x = 0;
+            g.eatTimer -= dt;
+            if (g.eatTimer <= 0) {
+              g.assignedTable.occupiedBy = null;
+              g.assignedTable = null;
+              g.phase = 'leaving';
+            }
+          }
+        } else if (g.phase === 'leaving') {
+          const exitPos = new THREE.Vector3(15.5, 0, 8.5);
+          const dx = exitPos.x - g.pos.x;
+          const dz = exitPos.z - g.pos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.4) {
+            g.pos.x += (dx / dist) * 6.0 * dt;
+            g.pos.z += (dz / dist) * 6.0 * dt;
+            g.char.bodyGroup.rotation.y = Math.atan2(dx, dz);
+            g.walkPhase += dt * 11;
+            g.char.leftLeg.rotation.x = Math.sin(g.walkPhase) * 0.45;
+            g.char.rightLeg.rotation.x = -Math.sin(g.walkPhase) * 0.45;
+          } else {
+            scene.remove(g.char.root);
+            guests.splice(i, 1);
+          }
+        }
+
+        g.char.root.position.copy(g.pos);
+      }
+
+      updateHud();
+    }
+
+
+    const worldBadgesEl = document.getElementById('world-badges');
+
+    function placeBadge(el, worldPos) {
+      const p = worldPos.clone().project(camera);
+      if (p.z > 1) {
+        el.style.display = 'none';
+        return;
+      }
+      el.style.display = 'inline-flex';
+      const x = (p.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-p.y * 0.5 + 0.5) * window.innerHeight;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+    }
+
+    function renderWorldBadges() {
+      if (!worldBadgesEl) return;
+      const items = [];
+
+      DISH_ORDER.forEach((dishId, idx) => {
+        const d = DISHES[dishId];
+        const m = machines[dishId];
+        const text = m.unlocked
+          ? `${d.emoji} ${d.short}`
+          : `${d.emoji} ${d.short} ₹${d.unlockCost}`;
+        const yOff = idx % 2 === 0 ? 2.15 : 2.65;
+        items.push({ text, pos: new THREE.Vector3(d.machinePos.x, yOff, d.machinePos.z + 1.8), cls: '' });
+      });
+
+      items.push({
+        text: '🗑️ DUSTBIN (Throw Hand)',
+        pos: new THREE.Vector3(dustbinPos.x, 1.45, dustbinPos.z),
+        cls: ''
+      });
+      items.push({
+        text: '🟠 PUT ZONE (Place Food)',
+        pos: new THREE.Vector3(putZonePos.x, 1.25, putZonePos.z),
+        cls: ''
+      });
+      items.push({
+        text: '🟢 SERVE ZONE',
+        pos: new THREE.Vector3(serveZonePos.x, 1.25, serveZonePos.z),
+        cls: 'serve-badge'
+      });
+
+      tables.forEach((t) => {
+        if (!t.unlocked) {
+          items.push({
+            text: `🪑 Dining Table ₹${t.cost}`,
+            pos: new THREE.Vector3(t.pos.x, 1.2, t.pos.z),
+            cls: ''
+          });
+        }
+      });
+
+      guests.forEach((g) => {
+        if (g.phase === 'queue' && g.gotCount < g.wantCount) {
+          const d = DISHES[g.dishId];
+          const rem = g.wantCount - g.gotCount;
+          items.push({
+            text: `${d.emoji} ${d.name} x${rem}`,
+            pos: new THREE.Vector3(g.pos.x, 3.1, g.pos.z),
+            cls: 'order-badge'
+          });
+        }
+      });
+
+      if (!chatZone.unlocked) {
+        items.push({
+          text: '✨ Shrivastav Chatpate Chats • ₹5,000',
+          pos: new THREE.Vector3(chatZone.padPos.x, 1.5, chatZone.padPos.z),
+          cls: 'chat-badge'
+        });
+      } else {
+        CHAT_DISH_ORDER.forEach((dishId) => {
+          const d = CHAT_DISHES[dishId];
+          const m = chatZone.machines[dishId];
+          items.push({
+            text: m.unlocked ? `${d.emoji} ${d.name}` : `${d.emoji} ${d.name} ₹${d.unlockCost}`,
+            pos: new THREE.Vector3(d.machinePos.x, 2.2, d.machinePos.z + 1.8),
+            cls: 'chat-badge'
+          });
+        });
+
+        items.push({
+          text: '🟠 PUT ZONE (Place Food)',
+          pos: new THREE.Vector3(chatZone.putZonePos.x, 1.25, chatZone.putZonePos.z),
+          cls: 'chat-badge'
+        });
+        items.push({
+          text: '🟢 SERVE ZONE',
+          pos: new THREE.Vector3(chatZone.serveZonePos.x, 1.25, chatZone.serveZonePos.z),
+          cls: 'serve-badge'
+        });
+        chatZone.guests.forEach((g) => {
+          if (g.phase === 'queue' && g.gotCount < g.wantCount) {
+            const d = CHAT_DISHES[g.dishId];
+            const rem = g.wantCount - g.gotCount;
+            items.push({
+              text: `${d.emoji} ${d.name} x${rem}`,
+              pos: new THREE.Vector3(g.pos.x, 3.1, g.pos.z),
+              cls: 'order-badge'
+            });
+          }
+        });
+      }
+
+
+      if (!mithaiZone.unlocked) {
+        items.push({
+          text: '🍬 Narendra Giggly Mithai • ₹15,000',
+          pos: new THREE.Vector3(mithaiZone.padPos.x, 1.5, mithaiZone.padPos.z),
+          cls: 'order-badge'
+        });
+      } else {
+        MITHAI_DISH_ORDER.forEach((dishId) => {
+          const d = MITHAI_DISHES[dishId];
+          const m = mithaiZone.machines[dishId];
+          items.push({
+            text: m.unlocked ? `${d.emoji} ${d.name}` : `${d.emoji} ${d.name} ₹${d.unlockCost}`,
+            pos: new THREE.Vector3(d.machinePos.x, 2.2, d.machinePos.z + 1.8),
+            cls: 'order-badge'
+          });
+        });
+
+        items.push({
+          text: '🟠 PUT ZONE (Place Food)',
+          pos: new THREE.Vector3(mithaiZone.putZonePos.x, 1.25, mithaiZone.putZonePos.z),
+          cls: ''
+        });
+        items.push({
+          text: '🟢 SERVE ZONE',
+          pos: new THREE.Vector3(mithaiZone.serveZonePos.x, 1.25, mithaiZone.serveZonePos.z),
+          cls: 'serve-badge'
+        });
+        mithaiZone.guests.forEach((g) => {
+          if (g.phase === 'queue' && g.gotCount < g.wantCount) {
+            const d = MITHAI_DISHES[g.dishId];
+            const rem = g.wantCount - g.gotCount;
+            items.push({
+              text: `${d.emoji} ${d.name} x${rem}`,
+              pos: new THREE.Vector3(g.pos.x, 3.1, g.pos.z),
+              cls: 'order-badge'
+            });
+          }
+        });
+      }
+
+            while (worldBadgesEl.children.length < items.length) {
+        const div = document.createElement('div');
+        worldBadgesEl.appendChild(div);
+      }
+      while (worldBadgesEl.children.length > items.length) {
+        worldBadgesEl.removeChild(worldBadgesEl.lastChild);
+      }
+
+      items.forEach((it, idx) => {
+        const el = worldBadgesEl.children[idx];
+        el.className = `w-badge ${it.cls}`.trim();
+        el.textContent = it.text;
+        placeBadge(el, it.pos);
+      });
+
+      DISH_ORDER.forEach((dishId) => {
+        const chip = document.getElementById(`chip-${dishId}`);
+        const d = DISHES[dishId];
+        if (!chip) return;
+        if (machines[dishId].unlocked) {
+          chip.classList.add('unlocked');
+          chip.textContent = `✓ ${d.name} (₹${d.price})`;
+        } else {
+          chip.classList.remove('unlocked');
+          chip.textContent = `🔒 ${d.name} • ₹${d.price} (₹${d.unlockCost})`;
+        }
+      });
+
+      const inZone = isPlayerInServeZone() || isPlayerInChatServeZone();
+      const qCount = guests.filter((g) => g.phase === 'queue').length + chatZone.guests.filter((g) => g.phase === 'queue').length;
+      const cCount = counterPlates.length + chatZone.counterPlates.length;
+      const zoneLine = document.getElementById('hud-zone-line');
+      if (zoneLine) {
+        zoneLine.textContent = `Serve Zone: ${inZone ? 'Serving' : 'Step In'} • Counter: ${cCount} • Line: ${qCount}`;
+      }
+      const carryState = document.getElementById('hud-carry-state');
+      if (carryState) {
+        carryState.textContent = player.carried.length === 0 ? '(Empty)' : `(${player.carried.length} Held)`;
+      }
+    }
+
+
+    // =========================================================================
+    // 11D. PERMANENT DEVICE SAVE (localStorage) + START FROM BEGINNING
+    // =========================================================================
+    const SAVE_STORAGE_KEY = 'mid_day_meals_render_save_v1';
+    let saveSyncTimer = 0;
+
+    function buildSaveSnapshot() {
+      const unlockedDishes = DISH_ORDER.filter((id) => machines[id].unlocked);
+      const unlockedTables = tables.filter((t) => t.unlocked).map((t) => t.id);
+      const unlockedChatDishes = CHAT_DISH_ORDER.filter((id) => chatZone.machines[id].unlocked);
+      const unlockedMithaiDishes = MITHAI_DISH_ORDER.filter((id) => mithaiZone.machines[id].unlocked);
+
+      return {
+        cash: state.cash,
+        mealsServed: state.mealsServed,
+        playerSpeed: state.playerSpeed,
+        carryCapacity: state.carryCapacity,
+        cookSpeedMult: state.cookSpeedMult,
+        helperCount: state.helperCount,
+        upgrades: JSON.parse(JSON.stringify(state.upgrades)),
+        unlockedDishes,
+        unlockedTables,
+        counterPlates: counterPlates.slice(),
+        carried: player.carried.slice(),
+        playerPos: { x: player.pos.x, y: player.pos.y, z: player.pos.z },
+        audio: {
+          bgmEnabled: sfx.bgmEnabled,
+          sfxEnabled: sfx.sfxEnabled
+        },
+        chatZone: {
+          unlocked: chatZone.unlocked,
+          unlockedDishes: unlockedChatDishes,
+          counterPlates: chatZone.counterPlates.slice()
+        },
+        mithaiZone: {
+          unlocked: mithaiZone.unlocked,
+          unlockedDishes: unlockedMithaiDishes,
+          counterPlates: mithaiZone.counterPlates.slice()
+        }
+      };
+    }
+
+    function saveProgressToDevice() {
+      try {
+        const payload = buildSaveSnapshot();
+        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+      } catch (_) {}
+    }
+
+    function clearDeviceSave() {
+      try {
+        localStorage.removeItem(SAVE_STORAGE_KEY);
+      } catch (_) {}
+    }
+
+    function loadProgressFromDevice() {
+      try {
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+        if (!raw) return false;
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== 'object') return false;
+
+        if (typeof saved.cash === 'number') state.cash = Math.max(0, saved.cash);
+        if (typeof saved.mealsServed === 'number') state.mealsServed = Math.max(0, saved.mealsServed);
+        if (typeof saved.playerSpeed === 'number') state.playerSpeed = saved.playerSpeed;
+        if (typeof saved.carryCapacity === 'number') state.carryCapacity = saved.carryCapacity;
+        if (typeof saved.cookSpeedMult === 'number') state.cookSpeedMult = saved.cookSpeedMult;
+        if (typeof saved.helperCount === 'number') state.helperCount = saved.helperCount;
+
+        if (saved.upgrades && typeof saved.upgrades === 'object') {
+          ['speed', 'capacity', 'cookSpeed', 'helper'].forEach((k) => {
+            if (saved.upgrades[k]) {
+              state.upgrades[k] = { ...state.upgrades[k], ...saved.upgrades[k] };
+            }
+          });
+        }
+
+        if (Array.isArray(saved.unlockedDishes)) {
+          DISH_ORDER.forEach((id) => {
+            machines[id].unlocked = saved.unlockedDishes.includes(id);
+            refreshMachineVisuals(id);
+          });
+        }
+
+        if (Array.isArray(saved.unlockedTables)) {
+          tables.forEach((t) => {
+            t.unlocked = saved.unlockedTables.includes(t.id);
+            refreshTableVisuals(t);
+          });
+        }
+
+        counterPlates.length = 0;
+        if (Array.isArray(saved.counterPlates)) {
+          saved.counterPlates.forEach((id) => {
+            if (DISHES[id]) counterPlates.push(id);
+          });
+        }
+        rebuildCounterPlates();
+
+        player.carried = Array.isArray(saved.carried)
+          ? saved.carried.filter((id) => DISHES[id] || CHAT_DISHES[id] || MITHAI_DISHES[id]).slice(0, state.carryCapacity)
+          : [];
+        syncStackVisuals(player, player.carried);
+
+        if (saved.playerPos && typeof saved.playerPos.x === 'number' && typeof saved.playerPos.z === 'number') {
+          player.pos.set(
+            Math.max(-16.2, Math.min(70.2, saved.playerPos.x)),
+            0,
+            Math.max(-6.8, Math.min(11.8, saved.playerPos.z))
+          );
+          player.root.position.copy(player.pos);
+        }
+
+        if (saved.audio) {
+          if (typeof saved.audio.bgmEnabled === 'boolean') {
+            sfx.bgmEnabled = saved.audio.bgmEnabled;
+            toggleBgmBtn.textContent = sfx.bgmEnabled ? 'ON' : 'OFF';
+            toggleBgmBtn.classList.toggle('off', !sfx.bgmEnabled);
+          }
+          if (typeof saved.audio.sfxEnabled === 'boolean') {
+            sfx.sfxEnabled = saved.audio.sfxEnabled;
+            toggleSfxBtn.textContent = sfx.sfxEnabled ? 'ON' : 'OFF';
+            toggleSfxBtn.classList.toggle('off', !sfx.sfxEnabled);
+          }
+        }
+
+        if (saved.chatZone) {
+          chatZone.unlocked = Boolean(saved.chatZone.unlocked);
+          chatUnlockPad.visible = !chatZone.unlocked;
+          chatPadLabel.visible = false;
+          chatWingGroup.visible = chatZone.unlocked;
+
+          const unlockedChat = Array.isArray(saved.chatZone.unlockedDishes) ? saved.chatZone.unlockedDishes : [];
+          CHAT_DISH_ORDER.forEach((id) => {
+            chatZone.machines[id].unlocked = unlockedChat.includes(id);
+            refreshChatMachineVisuals(id);
+          });
+
+          chatZone.counterPlates.length = 0;
+          if (Array.isArray(saved.chatZone.counterPlates)) {
+            saved.chatZone.counterPlates.forEach((id) => {
+              if (CHAT_DISHES[id]) chatZone.counterPlates.push(id);
+            });
+          }
+          rebuildChatCounterPlates();
+        }
+
+        if (saved.mithaiZone) {
+          mithaiZone.unlocked = Boolean(saved.mithaiZone.unlocked);
+          mithaiUnlockPad.visible = !mithaiZone.unlocked;
+          mithaiPadLabel.visible = false;
+          mithaiWingGroup.visible = mithaiZone.unlocked;
+
+          const unlockedMithai = Array.isArray(saved.mithaiZone.unlockedDishes) ? saved.mithaiZone.unlockedDishes : [];
+          MITHAI_DISH_ORDER.forEach((id) => {
+            mithaiZone.machines[id].unlocked = unlockedMithai.includes(id);
+            refreshMithaiMachineVisuals(id);
+          });
+
+          mithaiZone.counterPlates.length = 0;
+          if (Array.isArray(saved.mithaiZone.counterPlates)) {
+            saved.mithaiZone.counterPlates.forEach((id) => {
+              if (MITHAI_DISHES[id]) mithaiZone.counterPlates.push(id);
+            });
+          }
+          rebuildMithaiCounterPlates();
+        }
+
+        // Restore helper staff meshes for any helper levels above 0
+        const targetHelpers = Math.max(0, state.upgrades.helper ? state.upgrades.helper.level : 0);
+        while (helpers.length > 0) {
+          scene.remove(helpers.pop().char.root);
+        }
+        for (let i = 0; i < targetHelpers; i++) {
+          spawnHelper();
+        }
+
+        updateHud();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      try {
+        if (state.started) {
+          updatePlayer(dt);
+          updatePadsAndMachines(dt);
+          updateHelpers(dt);
+          updateGuestsAndServeZone(dt);
+          updateChatZone(dt);
+          updateMithaiZone(dt);
+        } else {
+          camera.position.set(0, 13.5, 13.5);
+          camera.lookAt(-1.0, 1.0, -1.5);
+        }
+      } catch (err) {
+        console.error('Frame step error:', err);
+      }
+
+      if (state.started) {
+        saveSyncTimer += dt;
+        if (saveSyncTimer >= 1.0) {
+          saveSyncTimer = 0;
+          saveProgressToDevice();
+        }
+      }
+
+      renderer.render(scene, camera);
+      renderWorldBadges();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && state.started) saveProgressToDevice();
+    });
+    window.addEventListener('pagehide', () => {
+      if (state.started) saveProgressToDevice();
+    });
+    window.addEventListener('beforeunload', () => {
+      if (state.started) saveProgressToDevice();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      checkOrientationPrompt();
+    });
+
+    // Initial setup
+    DISH_ORDER.forEach(refreshMachineVisuals);
+    tables.forEach(refreshTableVisuals);
+    loadProgressFromDevice();
+    updateHud();
+    animate();
+  </script>
+</body>
+</html>
